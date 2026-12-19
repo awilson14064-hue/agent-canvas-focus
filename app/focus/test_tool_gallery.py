@@ -55,6 +55,20 @@ class ToolGalleryTests(unittest.TestCase):
                 self.assertEqual(rows[6].count("●"), 1)
         self.assertEqual(len(icons), len(_TOOLS))
 
+    def test_call_context_fits_without_moving_gallery_navigation(self):
+        def card(put, index, w, h, phase):
+            gallery(put, index, w, h, phase, "Selected  ·  12:30:00",
+                    "WebFetch · docs.example.org/…/reference")
+
+        for w, h in ((12, 4), (24, 6), (38, 9), (45, 10), (60, 14)):
+            index = NAMES.index("Web fetch")
+            rows = self.render(index, w, h, draw=card)
+            original = self.render(index, w, h)
+            for x, y in gallery_hits(w, h, index):
+                self.assertEqual(rows[y][x], original[y][x])
+            if w >= 45:
+                self.assertIn("docs.example.org/…/reference", "".join(rows))
+
     def test_dots_and_neighbor_tiles_select_exact_targets(self):
         total = COUNT
         for i in range(total):
