@@ -9,7 +9,8 @@ from preferences import DETAILS, OPTIONS, STYLES
 from surface import clock_state
 
 
-def publish(folder, view, places, session, lit):
+def parameters(view, places, session, lit):
+    """Return the same ordered shader uniforms for Metal and OpenGL."""
     state = "idle" if view["health"] == "unlinked" else clock_state(view)
     palette = view["palette"]
     a, b = shell_art._colors(
@@ -70,6 +71,11 @@ def publish(folder, view, places, session, lit):
         if view["still"]:
             params[2] = params[4] = params[16] = 0
         args.append(params)
+    return args
+
+
+def publish(folder, view, places, session, lit):
+    args = parameters(view, places, session, lit)
     tmp = folder / "rails.tmp"
     tmp.write_text(json.dumps([view["sampleTime"], args]))
     tmp.replace(folder / "rails.json")

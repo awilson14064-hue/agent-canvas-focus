@@ -1,0 +1,151 @@
+#version 330 core
+// OpenGL port of mac/Rails.metal. Coordinates follow the Metal top-left origin.
+uniform float p[36];
+#define saturate(x) clamp((x), 0.0, 1.0)
+float light(float x){return 1/(1+x*x);}
+float rail(float d,float w){float x=d/w,v=light(x);return .76*v*v+.24*light(x*.25);}
+float wave(float s,float len,float spacing,float shift){
+    return sin(s*6.2831853*max(1.,round(len/spacing))/len+shift);
+}
+vec2 signal_at(float s,float len,float t,float gap,float rate,float offset,float freq){
+    float period=len/max(2.,2*round(len/(2*gap)));
+    float x=(fract((s-rate*t+offset)/period+.5)-.5)*period;
+    float w=wave(s,len,gap*1.8,-freq*t+gap*.15);
+    float wake=light(x/(x>0?11.:58.))*(1-4*x*x/(period*period));
+    return vec2((.76*light(x/3.6)+.63*wake)*(.93+.17*w+.065*sin(freq*1.79*t+gap)),w);
+}
+float trail(float age,float mode){
+    if(age<0 || age>.285 || mode==0)return 0;
+    float u=age/.285;
+    float f=pow(1-u,1.35)*smoothstep(0.,.064,u);
+    if(mode==1)f*=u<.26||(u>.39&&u<.54)||(u>.71&&u<.81)?1.:.06;
+    if(mode==3)f*=.09+.91*pow(abs(cos(10.0531*u)),8.);
+    return f;
+}
+vec4 rails(vec2 coord) {
+    float W=p[0], H=p[1], t=p[2],role=p[6],style=p[7],gain=p[8];
+    float x=role!=0?W-coord.x:coord.x,y=coord.y;
+    float k=clamp(min(W,H)/720,.62,1.32);
+    float r=36*k,w=W-2*r,h=H-2*r;
+    float len=(2*(w+h)+6.2831853*r)/k;
+    float edge=min(min(x,W-x),min(y,H-y));
+    float z=min(edge,r)/k,s;
+    // Straight runs have a const tangent. Reserve polar coordinates for
+    // the four small rounded corners. Distances still use physical pixels.
+    if(x>=r && x<=W-r && edge<r){
+        s=(y<r ? x-r : w+h+W-r-x+3.14159265*r)/k;
+    }else if(y>=r && y<=H-r && edge<r){
+        s=(x<r ? 2*w+h+H-r-y+4.712389*r : w+y-r+1.5707963*r)/k;
+    }else{
+        vec2 xy=vec2(x,y),d=xy-clamp(xy,vec2(r),vec2(W-r,H-r));
+        z=(r-length(d))/k;
+        float arc=atan(d.x,-d.y);
+        if(arc<0)arc+=6.2831853;
+        float start=d.x>0 ? (d.y<0 ? w : w+h) : (d.y>0 ? 2*w+h : 2*w+2*h);
+        s=(start+r*arc)/k;
+    }
+    vec2 u=signal_at(s,len,t,417,91,21,.86),v=signal_at(s,len,t,589,58,202+7.5*sin(.65*t),.57);
+    vec3 A=vec3(p[9],p[10],p[11]),B=vec3(p[12],p[13],p[14]);
+    float a=0,b=0,front=0,pin=0;
+    if(style==0){
+        float pitch=len/max(1.,round(len/178)),dx=abs(fract(s/pitch)-.5)*pitch;
+        front=5+clamp(32-dx,0.,6.);
+        a=rail(z-front,.91)*(.34+.73*u.x+.04*u.y)+(.2*rail(z-2.1,.48)+.94*light((dx-54)/1.7)*light((z-15)/1.7))*(.88+.09*sin(.97*t));
+        b=rail(z-front-4,.78)*(.26+.71*v.x+.04*v.y)+(.37*rail(z-15,.69)*float(dx<54)+.24*rail(z-19,.6)*float(dx<36)+.26*rail(z-8.4,1.9)*float(dx>61&&dx<77))*(.94+.09*sin(.63*t+1.4));
+    }else if(style==1){
+        front=10+5.3*wave(s,len,294,-.68*t)+1.5*wave(s,len,137,.39*t);
+        float back=11-6.4*wave(s,len,371,-.51*t+.7);
+        a=rail(z-front,1.15)*(.41+.61*u.x+.04*u.y)+rail(z-front-3,.60)*(.13+.37*u.x)+rail(z-front,2.8)*.46*max(0.,u.x-.66);
+        b=rail(z-back,1.49)*(.38+.62*v.x+.05*v.y)+rail(z-back+2.8,.6)*.22+rail(z-2,.42)*.15;
+    }else if(style==3){
+        // Seven Fibonacci panels in a closed 225-unit repeat. Both halves
+        // fold about the same pins, staggered by one golden angle per joint.
+        float repeats=max(1.,round(len/225)),scale=225*repeats/len;
+        float at=fract(s*scale/225)*225;
+        int cell=int(at>=5)+int(at>=13)+int(at>=26)+int(at>=47)
+                 +int(at>=81)+int(at>=136);
+        const float locks[8]=float[8](0,5,13,26,47,81,136,225);
+        float width=locks[cell+1]-locks[cell],local=at-locks[cell];
+        float nearest=min(local,width-local);
+        float phase=(s-local/scale)*(6.2831853*max(1.,round(repeats/5))/len);
+        float opening=.64+.36*cos(phase+cell*2.39996323-.84*t);
+        float rise=min(9.25,.38*width)*(2*nearest/width)*opening;
+        float mid=z-11.5;
+        front=11.5-rise;
+        a=rail(mid+rise,.89)*(.46+.64*u.x)+rail(mid-.382*rise,.56)*(.14+.21*v.x);
+        b=rail(mid-rise,1.04)*(.42+.66*v.x)+rail(mid+.382*rise,.56)*(.12+.19*u.x);
+        float facet=saturate(rise-abs(mid))*(.04+.085*opening);
+        a+=facet*(local<.5*width?1.:.24);
+        b+=facet*(local<.5*width?.24:1.);
+        pin=rail(mid,1.32)*light(nearest/(scale*1.55));
+    }else{
+        float angle=s*6.2831853*round(len/211)/len-.68*t;
+        front=10.6+9.25*sin(angle);
+        for(int i=0;i<3;i++){
+            float tint=i==0?.95:i==1?.06:.54,turn=angle+i*2.0943951,top=.5+.5*cos(turn);
+            float dz=z-10.6-9.25*sin(turn);
+            float fiber=rail(dz,.97)*(.16+.41*top+(.26+.4*top)*mix(v.x,u.x,tint))+rail(dz-2.25,.5)*(.06+.19*top);
+            a+=tint*fiber;b+=(1-tint)*fiber;
+        }
+    }
+    a+=(.052+.027*u.y+(.09+.032*sin(1.32*t))*u.x)*light((z-8)/9);
+    b+=(.054+.029*v.y+(.084+.037*sin(.89*t+2))*v.x)*light((z-11)/11);
+    vec3 base=p[22]!=0?vec3(8):vec3(3,8,17);
+    vec3 rgb=base+gain*(A*a+B*b)*saturate((27-z)/6)*saturate((z+4)/5);
+    rgb+=gain*pin*(p[22]!=0?vec3(211):vec3(255,198,94));
+    if(p[15]!=0 && edge<3){
+        float m=.5+.36*wave(s,len,720,-.38*t);
+        rgb+=gain*(edge<1?1.:edge<2?.5:.19)*(.36*mix(B,A,m)+.58*u.x*A+.48*v.x*B);
+    }
+    float period=2.35+p[17]*1.904,clock=fract(p[4]/period)*period;
+    float start=2.35+p[18]*1.904;
+    if(p[16]!=0){
+        float gate=(W-3*r+1.5707963*r+H*.5)/k;
+        float lap=fract((gate-s)*(role==2?-1.:1.)/len);
+        float dist=min(lap,1-lap)*len;
+        float age=clock-(role!=0?start+.382+lap*1.14:lap*2.35);
+        float depth=mix(25.,front,p[17]!=0?smoothstep(0.,70.,dist):1.);
+        // When the main lap is the entire route its previous tail survives t=0.
+        if(p[17]==0 && age<0) age+=period;
+        if(age>=0 && age<.285){
+            float power=trail(age,p[16]);
+            float dz=z-depth;
+            float twin=dz-8.5*sin(age*49-.91*p[4])*saturate(age*50)*saturate(1-age/.285);
+            rgb+=power*(A*.42*light(dz/6)+mix(A,vec3(255),.75)*rail(dz,1.9)*1.5+B*rail(twin,1.4));
+        }
+    }
+    float margin=(W-x)/k;
+    if(margin<32){
+        for(int i=0;i<(role!=0?1:int(p[17]));i++){
+            float target=role!=0?H*.5:H*p[23+i],dest=(target-H*.5)/k;
+            float dy=(y-H*.5)/k;
+            float span=abs(dest);
+            float branch=length(vec2(margin-20,dy-clamp(dy,min(0.,dest),max(0.,dest))));
+            branch=min(branch,length(vec2(max(0.,margin-20),dy-dest)));
+            float progress=(clamp(dy*sign(dest),0.,span)+max(0.,20-margin))/(span+20);
+            float f=2.35+1.904*i;
+            // The final returning arm begins 320 ms before the next lap.
+            float returning=clock-f-1.584-.32*(1-progress);
+            if(i==int(p[17])-1 && returning<0) returning+=period;
+            float fire=role!=0?trail(clock-start-.32-.062*margin/25,p[16])+trail(clock-start-1.522-.062*(1-margin/25),p[16]):
+                trail(clock-f-.32*progress,p[16])+trail(returning,p[16]);
+            float agePulse=p[30]-p[34];
+            if(role==0 && agePulse>=0 && agePulse<.72 && (i==p[35] || p[17]==1)){
+                float u=agePulse/.72;
+                fire+=saturate(1-u)*light((progress-u)/.24);
+            }
+            vec3 ink=i==0?A:B;
+            rgb=mix(rgb,ink*(.66+.32*cos(progress*8-3*t)),rail(branch,1.2));
+            rgb+=fire*rail(branch,3)*vec3(255);
+            rgb=mix(rgb,ink,1-smoothstep(2.,3.,length(vec2(margin-4,dy-dest))));
+        }
+    }
+    float alpha=1-smoothstep(min(36.,p[21])-2,min(36.,p[21]),edge);
+    return vec4(vec3(saturate(rgb/255)*alpha),float(alpha));
+}
+
+
+out vec4 color;
+void main() {
+    color = rails(vec2(gl_FragCoord.x, p[1] - gl_FragCoord.y));
+}
