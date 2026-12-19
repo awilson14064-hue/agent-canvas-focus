@@ -28,3 +28,5 @@ dist/
 
 # Temporary files from the portable installer
 .setup-*/
+/mac/Rails.dylib*
+/mac/Letters.rgba

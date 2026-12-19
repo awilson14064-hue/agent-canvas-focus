@@ -7,9 +7,10 @@ from PIL import Image
 
 if __package__:
     from .shell_art import (
-        STYLES,
-        PALETTES,
         PALETTE_NAMES,
+        PALETTES,
+        STYLES,
+        _phi_fold,
         composite_field,
         draw_outer,
         field,
@@ -17,9 +18,10 @@ if __package__:
     )
 else:
     from shell_art import (
-        STYLES,
-        PALETTES,
         PALETTE_NAMES,
+        PALETTES,
+        STYLES,
+        _phi_fold,
         composite_field,
         draw_outer,
         field,
@@ -28,8 +30,8 @@ else:
 
 
 class ShellArtTests(unittest.TestCase):
-    def test_three_distinct_rgb_borders_with_a_readable_center(self):
-        self.assertEqual(STYLES, ("relay", "orbit", "thread"))
+    def test_four_distinct_rgb_borders_with_a_readable_center(self):
+        self.assertEqual(STYLES, ("relay", "orbit", "thread", "phi"))
         for w, h in ((1000, 640), (1440, 900)):
             samples = set()
             for style in STYLES:
@@ -45,7 +47,22 @@ class ShellArtTests(unittest.TestCase):
                 for edge in (pixels[:24], pixels[-24:], pixels[:, :24], pixels[:, -24:]):
                     self.assertGreater(int(edge.max()), 120)
                 samples.add(pixels[:24, 30:310].tobytes())
-            self.assertEqual(len(samples), 3)
+            self.assertEqual(len(samples), len(STYLES))
+
+    def test_phi_folds_keep_fibonacci_hinges_fixed_and_join_across_wrap(self):
+        pins = np.cumsum([0, 5, 8, 13, 21, 34, 55, 89])
+        midpoints = (pins[:-1] + pins[1:]) / 2
+        length = pins[-1] * 3
+        for t in (0.0, 1.5):
+            rise, distance = _phi_fold(pins, length, t)
+            np.testing.assert_array_equal(rise, 0)
+            np.testing.assert_array_equal(distance, 0)
+            rise, distance = _phi_fold(midpoints, length, t)
+            np.testing.assert_allclose(distance, np.diff(pins) / 2)
+            self.assertTrue(np.all(rise > 0))
+            wrapped = _phi_fold(midpoints + length, length, t)
+            np.testing.assert_allclose(wrapped, (rise, distance), atol=1e-5)
+        self.assertFalse(np.allclose(rise, _phi_fold(midpoints, length, 0.0)[0]))
 
     def test_motion_is_local_repeatable_and_can_be_frozen(self):
         for style in STYLES:
@@ -201,7 +218,7 @@ class AnimatedFieldTests(unittest.TestCase):
             self.assertGreater(np.count_nonzero(first != second), 250)
             self.assertLess(int(first.max()), 62)
             samples.add(first.tobytes())
-        self.assertEqual(len(samples), 3)
+        self.assertEqual(len(samples), len(STYLES))
 
     def test_strength_static_and_mono(self):
         frame = Image.new("RGB", (345, 211), (8, 8, 8))

@@ -56,7 +56,7 @@ class RuntimeTests(unittest.TestCase):
 
     def test_only_release_local_wrappers_override_host_executables(self):
         with tempfile.TemporaryDirectory(prefix="portable test ") as work:
-            root = Path(work)
+            root = Path(work).resolve()
             bundled = root / "runtime/bin"
             bundled.mkdir(parents=True)
             local = root / ".local/kitty.app/bin/kitty"
@@ -64,6 +64,7 @@ class RuntimeTests(unittest.TestCase):
             on_path = root / "host/kitty"
             on_path.parent.mkdir()
             on_path.touch(mode=0o700)
+            self.enterContext(patch.object(portable.sys,"platform","linux"))
             self.enterContext(patch.object(portable, "_BIN", bundled))
             self.enterContext(patch.object(portable.Path, "home", return_value=root))
             self.enterContext(
@@ -91,7 +92,7 @@ class RuntimeTests(unittest.TestCase):
 
     def test_launch_preserves_spaces_and_arguments_without_starting_app(self):
         with tempfile.TemporaryDirectory(prefix="portable path ") as work:
-            root = Path(work)
+            root = Path(work).resolve()
             focus = root / "app/focus"
             focus.mkdir(parents=True)
             launcher = focus / "launch-views"

@@ -51,7 +51,7 @@ def clock_state(data):
 
 def controls(data):
     return [
-        ("1–3", "Relay   Orbit   Thread"),
+        (f"1–{len(COMMON['style'])}", "   ".join(style.title() for style in COMMON["style"])),
         ("G", "Next theme   ·   " + data["style"].title()),
         ("U", "Border motion   ·   " + data.get("energy", "Balanced")),
         ("Z", "Working light   ·   " + data.get("light", "Circuit")),

@@ -48,7 +48,8 @@ class AutoTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.root = Path(temp.name)
+        self.root = Path(temp.name).resolve()
+        self.enterContext(patch.object(auto,"_MAC",False))
         self.proc = self.root / "proc"
         self.home = self.root / "provider"
         self.home.mkdir()

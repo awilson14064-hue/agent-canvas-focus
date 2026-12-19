@@ -129,6 +129,9 @@ def _positions(size, scale, role, part, index, u, style, phase, targets, colors,
         pitch = length / max(1, round(length / 178))
         drift = np.clip(32 - abs(track % pitch - pitch / 2), 0, 6) - 5
         gap = 4
+    elif style == "phi":
+        rise, _ = shell_art._phi_fold(track, length, phase)
+        drift, gap = 1.5 - rise, 2 * rise
     elif style == "orbit":
         drift = 5.3 * np.sin(angle(294) - 0.68 * phase) + 1.5 * np.sin(angle(137) + 0.39 * phase)
         gap = 1 - 6.4 * np.sin(angle(371) - 0.51 * phase + 0.7) - drift

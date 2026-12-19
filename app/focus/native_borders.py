@@ -6,18 +6,24 @@ Distances use two units per row to keep motion even in a tall terminal font.
 
 from math import cos, pi
 
-STYLES = ("relay", "orbit", "thread")
+if __package__:
+    from .preferences import STYLES as STYLES
+else:
+    from preferences import STYLES as STYLES
+
 # Horizontal, vertical, clockwise corners from upper left, then junctions.
 _LINES = {
     "relay": "─│┌┐┘└├┤┬┴┼",
     "orbit": "═║╔╗╝╚╠╣╦╩╬",
     "thread": "─│╭╮╯╰├┤┬┴┼",
+    "phi": "─│╔╗╝╚├┤┬┴┼",
 }
 # Travel speed, nominal pulse spacing, approximate branching point, source.
 _PROFILES = {
     "relay": (12, 38, 0.32, "◆"),
     "orbit": (9, 52, 0.50, "◎"),
     "thread": (6, 34, 0.40, "○"),
+    "phi": (8, 55, 0.382, "◇"),
 }
 
 
@@ -54,6 +60,14 @@ def _rail(style, vertical, step, glow):
             return "●"
         if not glow:
             return "╌╎"[vertical]
+    elif style == "phi":
+        if glow == 3:
+            return "◆"
+        # Repeat four Fibonacci spans (3 + 5 + 8 + 13) from each corner.
+        if step % 29 in (0, 3, 8, 16):
+            return "◇"
+        if glow == 2:
+            return "═║"[vertical]
     return _LINES[style][vertical]
 
 

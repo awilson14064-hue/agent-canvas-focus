@@ -643,7 +643,7 @@ def _icon(dot, line, radius, phase, glyph, tone):
 
 
 def _art(put, style, w, h, y0, phase, state, tone, glyph=None, *, compact=False):
-    """Draw three independent motifs around a stable state mark or tool."""
+    """Draw theme-specific motifs around a stable state mark or tool."""
 
     cols, rows = min(w, 92), min(h, 24)
     x0, y0 = (w - cols) // 2, y0 + (h - rows) // 2
@@ -675,6 +675,21 @@ def _art(put, style, w, h, y0, phase, state, tone, glyph=None, *, compact=False)
                 if x * x + y * y > (radius + 2) ** 2:
                     lead = (angle - phase * 1.2 + index * 2) % tau
                     dot(x, y, tone if lead < 0.28 else "peer" if index == 1 else "dim")
+    elif style == "phi":
+        # Five hinged kites bloom on each side of the stable tool illustration.
+        span = min(ry * 0.88, (rx - radius - 3) * 0.46)
+        center = (rx + radius + 2) * 0.5
+        if span > 1:
+            for side in (-1, 1):
+                for petal in range(5):
+                    angle = tau * petal / 5 + 0.17 * phase
+                    reach = span * (0.78 + 0.22 * cos(phase * 1.2 - petal * tau / 5))
+                    dx, dy = reach * cos(angle), reach * sin(angle)
+                    for hand in (-1, 1):
+                        x = center + 0.618 * dx - hand * 0.29 * dy
+                        y = 0.618 * dy + hand * 0.29 * dx
+                        line(side * center, 0, side * x, y, "dim")
+                        line(side * x, y, side * (center + dx), dy, "peer" if hand < 0 else tone)
     elif style == "thread":
         for x in range(-rx, rx + 1):
             for strand in range(3):

@@ -1,4 +1,4 @@
-"""Linux-only binding to a directly launched native director and its CLI.
+"""Local binding to a directly launched native director and its CLI.
 
 Never choose by recency, workspace, terminal title, inherited thread variables,
 or a machine-wide process scan. Unknown and ambiguous evidence stays unlinked.
@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import sqlite3
 import stat
+import sys
 import subprocess
 
 if __package__:
@@ -28,6 +29,12 @@ from public_feed import UUID
 
 
 _PROC = Path("/proc")
+_MAC = sys.platform == "darwin"
+if _MAC:
+    if __package__:
+        from . import mac_source
+    else:
+        import mac_source
 _CLI = {"codex": "Codex", "claude": "Claude Code", "claude.exe": "Claude Code"}
 
 
@@ -79,6 +86,8 @@ def _explicit(program):
 
 def _identity(pid, parent):
     """Check ownership and parent before inspecting a child's metadata."""
+    if _MAC:
+        return mac_source.identity(pid, parent)
     folder = _PROC / str(pid)
     fields = (folder / "stat").read_text().rsplit(")", 1)[1].split()
     if folder.stat().st_uid != os.getuid() or fields[0] == "Z" or int(fields[1]) != parent:
@@ -87,6 +96,8 @@ def _identity(pid, parent):
 
 
 def _children(pid, provider, server=False):
+    if _MAC:
+        return mac_source.children(pid, provider, server, _CLI)
     # Linux records child links under the particular thread that spawned them.
     # A user's commands, other Kitty windows, and helper jobs are never followed.
     folder = _PROC / str(pid)
@@ -116,6 +127,9 @@ def _children(pid, provider, server=False):
 
 def _writers(pid, root):
     """Return only writable, still-open JSONL paths below the provider root."""
+    if _MAC:
+        yield from mac_source.writers(pid, root)
+        return
     folder = _PROC / str(pid)
     for fd in (folder / "fd").iterdir():
         try:
@@ -207,7 +221,7 @@ def _claude(pid, home, explicit):
         ident = fields.get("sessionId")
     if not isinstance(ident, str) or not UUID.fullmatch(ident):
         return None
-    cwd = (_PROC / str(pid) / "cwd").readlink()
+    cwd = mac_source.cwd(pid) if _MAC else (_PROC / str(pid) / "cwd").readlink()
     slug = re.sub(r"[^a-zA-Z0-9]", "-", str(cwd))
     path = projects / slug / (ident + ".jsonl")
     return path if path.is_file() and not path.is_symlink() else None

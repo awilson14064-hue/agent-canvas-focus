@@ -4,4 +4,6 @@ The MIT license in this repository covers the original Agent Canvas Focus source
 
 Runtime software is a separate download. Kitty is developed by Kovid Goyal and contributors. Its upstream distribution is available from [the Kitty project](https://github.com/kovidgoyal/kitty). Python, GTK, PyGObject, NumPy, Pillow, python-xlib, DejaVu and their libraries are maintained by their respective projects. These components retain their own licenses. The MIT license does not cover third-party programs, fonts or user-supplied artwork.
 
+The macOS preview also installs PyObjC and psutil in its local Python environment. Their respective licenses apply. The installer makes a private copy of the user's existing Kitty installation.
+
 Codex and Claude Code are optional external programs. This project does not distribute those programs, subscriptions, API keys or accounts.

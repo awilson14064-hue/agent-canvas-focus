@@ -312,14 +312,14 @@ class ViewControllerTests(unittest.TestCase):
             self.assertNotEqual(draw(0), draw(2))
             self.assertEqual(draw(0, True), draw(2, True))
 
-    def test_all_three_styles_persist_independently_without_session_data(self):
+    def test_all_styles_persist_independently_without_session_data(self):
         with tempfile.TemporaryDirectory() as work:
             path = Path(work) / "settings.json"
             s = make_session(path, hold=True)
             s.update(s.epoch)
             for n, style in enumerate(STYLES):
                 self.assertEqual(s.style, style)
-                s.key("main", f"set/palette/{n + 1}")
+                s.key("main", f"set/palette/{n}")
                 s.key("main", f"set/detail/{n + 1}")
                 s.key("main", "g")
             d = json.loads(path.read_text())
@@ -330,11 +330,31 @@ class ViewControllerTests(unittest.TestCase):
             for n, style in enumerate(STYLES):
                 s.key("main", str(n + 1))
                 self.assertEqual(s.style, style)
-                self.assertEqual(s.palette, OPTIONS["palette"][n + 1])
+                self.assertEqual(s.palette, OPTIONS["palette"][n])
                 self.assertEqual(s.detail, DETAILS[n + 1])
             s.key("main", "reset")
             self.assertEqual(s.palette, "Signal")
             self.assertEqual(s.detail, "Smooth")
+
+    def test_phi_can_be_added_to_a_three_style_profile_without_changing_other_looks(self):
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work) / "settings.json"
+            prior = {
+                "relay": {"palette": "iris"},
+                "orbit": {"speed": 1.5},
+                "thread": {"outer": False},
+            }
+            path.write_text(json.dumps({"version": 1, "style": "orbit", "looks": prior}))
+            s = make_session(path)
+            self.assertEqual(s.style, "orbit")
+            s.key("main", "4")
+            self.assertEqual((s.style, s.light), ("phi", "Comet"))
+            s.key("main", "set/inner/4")
+            restored = make_session(path)
+            self.assertEqual((restored.style, restored.inner), ("phi", "phi"))
+            for style, settings in prior.items():
+                for key, value in settings.items():
+                    self.assertEqual(restored.prefs.looks[style][key], value)
 
     def test_malformed_options_are_ignored(self):
         with tempfile.TemporaryDirectory() as work:

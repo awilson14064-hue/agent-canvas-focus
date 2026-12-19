@@ -15,6 +15,7 @@ from pathlib import Path
 import re
 import shlex
 import stat
+import sys
 import subprocess
 
 from Xlib import X, Xutil
@@ -79,10 +80,7 @@ def _command(title, rect, *, compact=False):
         str(KITTY),
         "--config",
         "NONE",
-        "--class",
-        WM_CLASS,
-        "--name",
-        WM_CLASS,
+        *([] if sys.platform == "darwin" else ["--class", WM_CLASS, "--name", WM_CLASS]),
         "--title",
         "Agent Canvas · " + title,
     ]
@@ -91,7 +89,7 @@ def _command(title, rect, *, compact=False):
         x, y, width, height = _rectangle(rect)
         args.append(f"--position={x}x{y}")
     for setting in (
-        "linux_display_server=x11",
+        *([] if sys.platform == "darwin" else ["linux_display_server=x11"]),
         "remember_window_size=no",
         f"initial_window_width={width}",
         f"initial_window_height={height}",
@@ -100,7 +98,7 @@ def _command(title, rect, *, compact=False):
         "resize_debounce_time=0.025 0.08",
         "window_border_width=0",
         "tab_bar_style=hidden",
-        "font_family=DejaVu Sans Mono",
+        "font_family=Menlo" if sys.platform == "darwin" else "font_family=DejaVu Sans Mono",
         "font_size=12",
         "background=#030811",
         "foreground=#DDEAF5",
@@ -109,10 +107,25 @@ def _command(title, rect, *, compact=False):
         "shell_integration=disabled",
     ):
         args.extend(("-o", setting))
+    if sys.platform == "darwin":
+        args.extend(
+            (
+                "-o",
+                "background_image_linear=yes",
+                "-o",
+                "macos_quit_when_last_window_closed=yes",
+                "-o",
+                "update_check_interval=0",
+                "-o",
+                "input_delay=1",
+                "-o",
+                "repaint_delay=2",
+            )
+        )
     return args
 
 
-def open_view(mode, rect=None, *, env=None, layer=None):
+def open_view(mode, rect=None, *, env=None, layer=None, solid=False):
     """Start one pane with optional X11 position and pixel size hints.
 
     Use OwnedWindows.place after launch to enforce a layout on compositors
@@ -144,7 +157,7 @@ def open_view(mode, rect=None, *, env=None, layer=None):
         for option in (
             *_control_options(socket),
             "window_padding_width=12" if snug else "window_padding_width=16",
-            "background_image=" + glob.escape(str(Path(layer) / "layer.png")),
+            *([] if solid else ["background_image=" + glob.escape(str(Path(layer) / "layer.png"))]),
             "background_image_layout=scaled",
             "background_tint=0.05",
         ):
@@ -201,7 +214,11 @@ def open_shell(program, rect=None, *, env=None, listen_path, image_path, binding
     policy only the private Unix socket is accepted. No global config changes.
     """
     socket = Path(listen_path)
-    image = Path(image_path).absolute()
+    # Metal already paints the artwork over Kitty's solid #030811 background.
+    # Even a 2 px image switches the terminal to its full-window image path.
+    image = [] if image_path is None else [
+        "background_image=" + glob.escape(str(Path(image_path).absolute()))
+    ]
     args = _command("Director", rect)
     args.extend(("--listen-on", "unix:" + str(socket)))
     for setting in (
@@ -209,9 +226,9 @@ def open_shell(program, rect=None, *, env=None, listen_path, image_path, binding
         "window_padding_width=20",
         "cursor_shape=beam",
         "confirm_os_window_close=-1",
-        "background_image=" + glob.escape(str(image)),
+        *image,
         "background_image_layout=cscaled",
-        "background_image_linear=no",
+        "background_image_linear=yes" if sys.platform == "darwin" else "background_image_linear=no",
         "background_tint=0.05",
         "background_tint_gaps=0.05",
     ):
@@ -238,8 +255,10 @@ def _launch(args, env, *, interactive):
         start_new_session=True,
         stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
+        stderr=None if sys.platform == "darwin" else subprocess.DEVNULL,
     )
+    if sys.platform == "darwin" and "--listen-on" in args:
+        proc.focus_folder = Path(args[args.index("--listen-on") + 1].removeprefix("unix:")).parent
     _children[id(proc)] = _Child(proc, proc.pid, os.getpid(), child_env.get("DISPLAY"), interactive)
     return proc
 
