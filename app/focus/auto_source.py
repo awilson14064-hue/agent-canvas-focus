@@ -44,7 +44,7 @@ def supports(program):
 
 def local_program(program):
     """Prefer a writer owned by this Codex TUI. Leave remote servers alone."""
-    if not program or Path(program[0]).name != "codex":
+    if not program or Path(program[0]).name not in ("codex", "codex.exe"):
         return program
     if any(arg.split("=", 1)[0] in ("--no-daemon", "--remote", "--cloud") for arg in program[1:]):
         return program
@@ -57,6 +57,7 @@ def local_program(program):
             stderr=subprocess.DEVNULL,
             timeout=3,
             check=True,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         ).stdout
     except (OSError, subprocess.SubprocessError):
         return program
@@ -164,6 +165,11 @@ def _codex(pid, home, explicit):
         pid = children[0][0]
     else:
         return None
+    return indexed_root(home, writers, explicit)
+
+
+def indexed_root(home, writers, explicit=None):
+    """Match this terminal's writer evidence to exactly one root thread."""
     if not writers and not explicit:
         return None
     databases = list(home.glob("state_*.sqlite"))
@@ -184,6 +190,8 @@ def _codex(pid, home, explicit):
             ).fetchone()
             if row:
                 indexed = Path(row[0])
+                if os.name == "nt":
+                    indexed = Path(str(indexed).removeprefix("\\\\?\\"))
                 if (
                     indexed.is_relative_to(home / "sessions")
                     and indexed.stem.endswith(ident)
