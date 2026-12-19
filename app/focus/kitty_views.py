@@ -18,6 +18,7 @@ import shlex
 import stat
 import sys
 import subprocess
+import time
 
 from Xlib import X, Xatom, Xutil
 from Xlib.error import ConnectionClosedError, DisplayError, XError
@@ -44,6 +45,7 @@ class _Child:
     display: str | None
     interactive: bool
     xid: int | None = None
+    icon_due: float | None = None
 
 
 _children = {}
@@ -59,6 +61,11 @@ def _app_icon():
         icon = image.convert("RGBA").resize((128, 128), Image.Resampling.LANCZOS)
     pixels = icon.tobytes("raw", "BGRA")
     return [128, 128, *(int.from_bytes(pixels[i:i+4], "little") for i in range(0, len(pixels), 4))]
+
+
+def _set_icon(wm, window):
+    window.change_property(wm._atom("_NET_WM_ICON"), Xatom.CARDINAL, 32, _app_icon())
+    wm.display.flush()
 
 
 def _registered(proc):
@@ -374,6 +381,21 @@ class OwnedWindows:
             if child and child.xid and child.display == main.display:
                 ids[child.xid] = child.pid
         wm = self._managers[main.display]
+        # Kitty can install its own icon after the initial X11 placement.
+        # Reapply once after startup, verifying each owner again.
+        now = time.monotonic()
+        for proc in processes.values():
+            child = _registered(proc)
+            if not child or child.xid not in ids or child.display != main.display:
+                continue
+            if child.icon_due is None or now < child.icon_due:
+                continue
+            child.icon_due = None
+            with suppress(ConnectionClosedError, DisplayError, XError, OSError):
+                window = wm._window(child.xid)
+                if (window.get_wm_class() == (WM_CLASS, WM_CLASS)
+                        and wm._property(window, "_NET_WM_PID") == [child.pid]):
+                    _set_icon(wm, window)
         previous = self._active if self._members == ids else None
         self._members = ids
         # An already active pane can be clicked again without a focus event.
@@ -419,8 +441,8 @@ class OwnedWindows:
             if child.xid is None:
                 # Only touch an owned, verified window on its first placement.
                 with suppress(OSError, XError):
-                    window.change_property(wm._atom("_NET_WM_ICON"), Xatom.CARDINAL, 32, _app_icon())
-                    wm.display.flush()
+                    _set_icon(wm, window)
+                    child.icon_due = time.monotonic() + 1
             child.xid = xid
             if wm.rectangle(xid) != target:
                 wm.move(xid, target)

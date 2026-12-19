@@ -236,6 +236,22 @@ class KittyViewTests(unittest.TestCase):
         views.open_view("progress", (-2000, 24, 640, 480))
         self.assertIn("--position=-2000x24", self.popen.call_args.args[0])
 
+    def test_icon_refresh_checks_ownership_and_runs_only_once(self):
+        with patch.object(views.time, "monotonic", return_value=10) as clock:
+            proc = views.open_view("main")
+            self.assertTrue(self.windows.place(proc, RECT))
+            self.wm.active_window.return_value = None
+            self.windows.sync_stack({"main": proc})
+            self.assertEqual(self.window.change_property.call_count, 1)
+            clock.return_value = 12
+            self.windows.sync_stack({"main": proc})
+            self.windows.sync_stack({"main": proc})
+            self.assertEqual(self.window.change_property.call_count, 2)
+            views._registered(proc).icon_due = 11
+            self.wm._property.return_value = [702]
+            self.windows.sync_stack({"main": proc})
+            self.assertEqual(self.window.change_property.call_count, 2)
+
     def test_verify_immediately_and_on_repeated_resizes(self):
         proc = views.open_view("progress", env={"DISPLAY": ":42"})
         self.assertTrue(self.windows.place(proc, RECT))
