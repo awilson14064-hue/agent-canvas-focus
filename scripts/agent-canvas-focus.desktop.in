@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Agent Canvas Focus
+Comment=Open a chat with automatic activity and progress views
+Exec="@LAUNCHER@"
+TryExec=@LAUNCHER@
+Icon=@ICON@
+Terminal=false
+Categories=System;TerminalEmulator;
+StartupNotify=false
+StartupWMClass=AgentCanvasViews
+Keywords=Agent Canvas;Codex;Claude;terminal;agents;
+Actions=Replay;
+
+[Desktop Action Replay]
+Name=Watch a guided replay
+Exec="@LAUNCHER@" --watch --demo

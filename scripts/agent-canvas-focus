@@ -1,0 +1,11 @@
+#!/bin/bash
+# Self-contained visual workspace. A project path is never evaluated as code.
+set -eu
+root=$(dirname -- "$(dirname -- "$(readlink -f -- "$0")")")
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
+if ! "$root/app/focus/launch-views" "$@"; then
+    if command -v notify-send >/dev/null; then
+        notify-send -i agent-canvas 'Agent Canvas' 'The workspace could not start. Check Kitty, the selected project and any optional art pack.' || true
+    fi
+    exit 1
+fi
