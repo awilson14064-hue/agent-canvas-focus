@@ -1,20 +1,24 @@
 """Keep the entire group inside the primary monitor, even with auto-hide."""
 
 import ctypes as C
-from ctypes import wintypes as W
 import math
+from ctypes import wintypes as W
 
-from PySide6.QtCore import QRect
-from PySide6.QtWidgets import QApplication
+import pywintypes
 import win32api
 import win32gui
-import pywintypes
+from PySide6.QtCore import QRect
+from PySide6.QtWidgets import QApplication
 
 
 class AppBarData(C.Structure):
     _fields_ = [
-        ("cbSize", W.DWORD), ("hWnd", W.HWND), ("uCallbackMessage", W.UINT),
-        ("uEdge", W.UINT), ("rc", W.RECT), ("lParam", W.LPARAM),
+        ("cbSize", W.DWORD),
+        ("hWnd", W.HWND),
+        ("uCallbackMessage", W.UINT),
+        ("uEdge", W.UINT),
+        ("rc", W.RECT),
+        ("lParam", W.LPARAM),
     ]
 
 
@@ -63,7 +67,9 @@ def workarea():
         bar = taskbar()
     except (OSError, pywintypes.error):
         bar = None
-    return inset_taskbar(screen.geometry(), screen.availableGeometry(), screen.devicePixelRatio(), bar)
+    return inset_taskbar(
+        screen.geometry(), screen.availableGeometry(), screen.devicePixelRatio(), bar
+    )
 
 
 def constrain(area, bounds):

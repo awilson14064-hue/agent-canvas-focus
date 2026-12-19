@@ -2,20 +2,27 @@
 
 import json
 import os
-from pathlib import Path
 import tempfile
-
-from PySide6.QtCore import Qt, QTimer, QUrl
-from PySide6.QtGui import QDesktopServices, QPixmap
-from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QFileDialog, QGridLayout, QLabel, QLineEdit,
-    QMessageBox, QPushButton,
-)
+from pathlib import Path
 
 from pack import LocalPack
 from preferences import COMMON, OPTIONS, config_file
-from public_feed import UUID
+from PySide6.QtCore import Qt, QTimer, QUrl
+from PySide6.QtGui import QDesktopServices, QPixmap
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QFileDialog,
+    QGridLayout,
+    QLabel,
+    QLineEdit,
+    QMessageBox,
+    QPushButton,
+)
 from terminal import executable
+
+from public_feed import UUID
 
 ICON = Path(__file__).resolve().parents[1] / "assets/branding/agent-canvas.png"
 DARK = """
@@ -71,7 +78,9 @@ class Chooser(Form):
             except (OSError, KeyError, TypeError, ValueError):
                 pass
         icon = QLabel()
-        icon.setPixmap(QPixmap(str(ICON)).scaledToWidth(58, Qt.TransformationMode.SmoothTransformation))
+        icon.setPixmap(
+            QPixmap(str(ICON)).scaledToWidth(58, Qt.TransformationMode.SmoothTransformation)
+        )
         self.grid.addWidget(icon, 0, 0, 2, 1)
         title = QLabel("Agent Canvas Focus")
         title.setStyleSheet("font: 600 24px 'Segoe UI'")
@@ -87,13 +96,21 @@ class Chooser(Form):
         self.grid.addWidget(self.updates, 5, 0, 1, 4)
         for col, name, label in ((0, "codex", "Codex"), (2, "claude", "Claude Code")):
             exe = executable(name)
-            self.button("Start " + label if exe else label + " unavailable",
-                        lambda e=exe: self.launch(e), 6, col, 2, bool(exe and not col)).setEnabled(bool(exe))
+            self.button(
+                "Start " + label if exe else label + " unavailable",
+                lambda e=exe: self.launch(e),
+                6,
+                col,
+                2,
+                bool(exe and not col),
+            ).setEnabled(bool(exe))
         self.button("Watch guided replay", lambda: self.launch(demo=True), 7, 0, 2)
         self.button("Open local shell", lambda: self.launch("powershell.exe"), 7, 2, 2)
         self.grid.addWidget(QLabel("Background resolution"), 8, 0, 1, 2)
         self.quality = QComboBox()
-        self.quality.addItems(["OpenGL  ·  60 fps target", "Balanced", "1× display points", "Native pixels"])
+        self.quality.addItems(
+            ["OpenGL  ·  60 fps target", "Balanced", "1× display points", "Native pixels"]
+        )
         self.quality.setCurrentIndex(QUALITIES.index(args.quality))
         self.grid.addWidget(self.quality, 8, 2, 1, 2)
         self.heading("FOLLOW AN EXISTING SESSION", 9, 0, 4)
@@ -103,16 +120,24 @@ class Chooser(Form):
         self.button("Follow Codex", self.follow, 10, 3)
         self.button("Claude transcript…", self.transcript, 11, 0, 2)
         self.pack = self.button("Local artwork pack…", self.pick_pack, 11, 2, 2)
-        self.grid.addWidget(QLabel("Replay works offline. Following a session never sends a prompt."), 12, 0, 1, 4)
-        self.button("Microphone settings…", lambda: QDesktopServices.openUrl(
-            QUrl("ms-settings:privacy-microphone")), 13, 0, 2)
+        self.grid.addWidget(
+            QLabel("Replay works offline. Following a session never sends a prompt."), 12, 0, 1, 4
+        )
+        self.button(
+            "Microphone settings…",
+            lambda: QDesktopServices.openUrl(QUrl("ms-settings:privacy-microphone")),
+            13,
+            0,
+            2,
+        )
         self.grid.addWidget(QLabel("Voice input belongs to the CLI."), 13, 2, 1, 2)
         for i in (1, 2, 3):
             self.grid.setColumnStretch(i, 1 if i != 1 else 2)
 
     def show_folder(self):
-        self.folder.setText(self.folder.fontMetrics().elidedText(
-            str(self.project), Qt.TextElideMode.ElideLeft, 440))
+        self.folder.setText(
+            self.folder.fontMetrics().elidedText(str(self.project), Qt.TextElideMode.ElideLeft, 440)
+        )
         self.folder.setToolTip(str(self.project))
 
     def pick_folder(self):
@@ -122,7 +147,9 @@ class Chooser(Form):
             self.show_folder()
             try:
                 self.remember.parent.mkdir(parents=True, exist_ok=True)
-                with tempfile.NamedTemporaryFile("w", dir=self.remember.parent, delete=False) as out:
+                with tempfile.NamedTemporaryFile(
+                    "w", dir=self.remember.parent, delete=False
+                ) as out:
                     json.dump({"folder": path}, out)
                 os.replace(out.name, self.remember)
             except OSError:
@@ -131,7 +158,9 @@ class Chooser(Form):
     def pick_pack(self):
         path = None
         if not self.args.pack:
-            path, _ = QFileDialog.getOpenFileName(self, "Local artwork pack", "", "Manifest (*.json)")
+            path, _ = QFileDialog.getOpenFileName(
+                self, "Local artwork pack", "", "Manifest (*.json)"
+            )
             if not path:
                 return
             try:
@@ -171,13 +200,31 @@ class Chooser(Form):
 
 QUALITIES = ("gl", "balanced", "1x", "native")
 FIELDS = [
-    [("style", "Theme"), ("layout", "Layout"), ("insight", "Activity"),
-     ("energy", "Motion"), ("light", "Working light"), ("edge", "Border glyphs"),
-     ("wordmark", "veRn"), ("detail", "veRn glyphs"), ("still", "Still frame"),
-     ("fps", "CPU frame limit"), ("delay", "Auto fold")],
-    [("background", "Background"), ("inner", "Inner pattern"), ("react", "Action pulses"),
-     ("placement", "veRn position"), ("arrangement", "veRn layout"), ("outer", "Outer line"),
-     ("palette", "Palette"), ("mono", "Monochrome"), ("speed", "Speed"), ("strength", "Glow")],
+    [
+        ("style", "Theme"),
+        ("layout", "Layout"),
+        ("insight", "Activity"),
+        ("energy", "Motion"),
+        ("light", "Working light"),
+        ("edge", "Border glyphs"),
+        ("wordmark", "veRn"),
+        ("detail", "veRn glyphs"),
+        ("still", "Still frame"),
+        ("fps", "CPU frame limit"),
+        ("delay", "Auto fold"),
+    ],
+    [
+        ("background", "Background"),
+        ("inner", "Inner pattern"),
+        ("react", "Action pulses"),
+        ("placement", "veRn position"),
+        ("arrangement", "veRn layout"),
+        ("outer", "Outer line"),
+        ("palette", "Palette"),
+        ("mono", "Monochrome"),
+        ("speed", "Speed"),
+        ("strength", "Glow"),
+    ],
 ]
 
 
@@ -211,6 +258,7 @@ class Studio(Form):
         self.timer.timeout.connect(self.refresh)
         self.timer.start(700)
         self.refresh()
+        self.setMinimumWidth(600)
 
     def change(self, key):
         self.host.action("main", key)

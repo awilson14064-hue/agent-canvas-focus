@@ -9,6 +9,7 @@ def open_readonly(path):
         return os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
 
     import msvcrt
+
     import pywintypes
     import win32file as win
 

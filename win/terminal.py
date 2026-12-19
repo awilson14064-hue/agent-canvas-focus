@@ -1,21 +1,24 @@
 """Confine the real CLI to one ConPTY and one local xterm.js instance."""
 
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import threading
+from pathlib import Path
 
 import psutil
-from PySide6.QtCore import QFile, QObject, Property, QTimer, Qt, Signal, Slot
-from PySide6.QtGui import QColor
-from PySide6.QtWebChannel import QWebChannel
-from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEngineSettings
-from PySide6.QtWebEngineWidgets import QWebEngineView
-from winpty import PTY, Backend, WinptyError
-
 from native import SHORTCUTS
 from prepare import ASSETS
+from PySide6.QtCore import Property, QFile, QObject, Qt, QTimer, Signal, Slot
+from PySide6.QtGui import QColor
+from PySide6.QtWebChannel import QWebChannel
+from PySide6.QtWebEngineCore import (
+    QWebEnginePage,
+    QWebEngineProfile,
+    QWebEngineSettings,
+)
+from PySide6.QtWebEngineWidgets import QWebEngineView
+from winpty import PTY, Backend, WinptyError
 
 HOST_FLAGS = os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "")
 os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = (HOST_FLAGS + " --disable-gpu").strip()
@@ -24,8 +27,10 @@ os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = (HOST_FLAGS + " --disable-gpu").strip
 def executable(name):
     result = shutil.which(name)
     if not result:
-        for folder in [Path.home() / ".local/bin",
-                       Path(os.environ["LOCALAPPDATA"]) / "Programs/OpenAI/Codex/bin"]:
+        for folder in [
+            Path.home() / ".local/bin",
+            Path(os.environ["LOCALAPPDATA"]) / "Programs/OpenAI/Codex/bin",
+        ]:
             result = shutil.which(name, path=str(folder))
             if result:
                 break
@@ -43,22 +48,35 @@ def terminal_html():
         (ASSETS / "addon-fit.js").read_text("utf-8"),
         Path(__file__).with_suffix(".js").read_text("utf-8"),
     ]
-    return """<!doctype html><meta charset="utf-8">
+    return (
+        """<!doctype html><meta charset="utf-8">
         <meta http-equiv="Content-Security-Policy"
         content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-        <style>""" + (ASSETS / "xterm.css").read_text("utf-8") + """
+        <style>"""
+        + (ASSETS / "xterm.css").read_text("utf-8")
+        + """
         html,body,#terminal { margin:0; width:100%; height:100%; overflow:hidden; }
         .xterm, .xterm .xterm-viewport, .xterm .xterm-screen, .xterm-rows {
             background:transparent !important; scrollbar-width:none;
         }
-        </style><div id="terminal"></div>""" + "".join(
-        f"<script>{script}\n</script>" for script in scripts
+        </style><div id="terminal"></div>"""
+        + "".join(f"<script>{script}\n</script>" for script in scripts)
     )
 
 
 class LocalPage(QWebEnginePage):
+    allowed = True
+
     def acceptNavigationRequest(self, url, kind, main):
-        return main and url.scheme() == "data" and kind == self.NavigationType.NavigationTypeTyped
+        if (
+            self.allowed
+            and main
+            and url.scheme() == "data"
+            and kind == self.NavigationType.NavigationTypeTyped
+        ):
+            self.allowed = False
+            return True
+        return False
 
 
 class Terminal(QObject):
@@ -83,8 +101,12 @@ class Terminal(QObject):
         self.page.setBackgroundColor(QColor(Qt.GlobalColor.transparent))
         self.view.setPage(self.page)
         self.profile = profile
-        for key in ("LocalContentCanAccessFileUrls", "LocalContentCanAccessRemoteUrls",
-                    "JavascriptCanOpenWindows", "LocalStorageEnabled"):
+        for key in (
+            "LocalContentCanAccessFileUrls",
+            "LocalContentCanAccessRemoteUrls",
+            "JavascriptCanOpenWindows",
+            "LocalStorageEnabled",
+        ):
             self.page.settings().setAttribute(getattr(QWebEngineSettings.WebAttribute, key), False)
         self.channel = QWebChannel(self.page)
         self.channel.registerObject("pty", self)

@@ -2,11 +2,11 @@
 
 import base64
 import hashlib
-from io import BytesIO
-from pathlib import Path
 import subprocess
 import sys
 import tarfile
+from io import BytesIO
+from pathlib import Path
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]

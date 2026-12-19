@@ -3,12 +3,11 @@
 from collections import deque
 from time import perf_counter
 
+from gl_scene import Renderer
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QSurfaceFormat
 from PySide6.QtOpenGLWidgets import QOpenGLWidget
 from PySide6.QtQuick import QQuickWindow, QSGRendererInterface
-
-from gl_scene import Renderer
 
 
 def configure():

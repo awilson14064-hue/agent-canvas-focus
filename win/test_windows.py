@@ -1,0 +1,99 @@
+"""Offline tests using synthetic, local evidence only."""
+
+import os
+import sqlite3
+import tempfile
+import unittest
+from contextlib import closing
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+if os.name != "nt":
+    raise unittest.SkipTest("Windows host tests")
+
+import psutil
+from focus import arguments
+from live import Live, _writers, indexed_root
+from PySide6.QtCore import QRect
+from workarea import constrain, inset_taskbar
+
+FIRST = "11111111-1111-1111-1111-111111111111"
+SECOND = "22222222-2222-2222-2222-222222222222"
+
+
+class WorkAreaTests(unittest.TestCase):
+    def test_auto_hide_high_dpi_and_visible_bar(self):
+        screen = QRect(0, 0, 1536, 864)
+        work = QRect(0, 0, 1536, 816)
+        for y in (1020, 1078):
+            bar = 3, (0, y, 1920, y + 60)
+            self.assertEqual(inset_taskbar(screen, screen, 1.25, bar), work)
+            self.assertEqual(inset_taskbar(screen, work, 1.25, bar), work)
+        self.assertEqual(constrain(screen.translated(0, 65), work), work)
+
+    def test_left_top_right_and_other_reserved_space(self):
+        screen = QRect(0, 0, 1600, 900)
+        available = QRect(0, 0, 1600, 850)
+        for edge, bar, rect in [
+            (0, (0, 0, 72, 900), QRect(72, 0, 1528, 850)),
+            (1, (0, 0, 1600, 52), QRect(0, 52, 1600, 798)),
+            (2, (1528, 0, 1600, 900), QRect(0, 0, 1528, 850)),
+        ]:
+            self.assertEqual(inset_taskbar(screen, available, 1, (edge, bar)), rect)
+        self.assertEqual(inset_taskbar(screen, available, 1, None), available)
+
+
+class BindingTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.sessions = self.root / "sessions"
+        self.sessions.mkdir()
+        self.paths = [self.sessions / f"rollout-{ident}.jsonl" for ident in (FIRST, SECOND)]
+        self.db = self.enterContext(closing(sqlite3.connect(self.root / "state_test.sqlite")))
+        self.db.execute("create table threads(id text, rollout_path text, agent_path text)")
+        self.db.execute("create table thread_spawn_edges(child_thread_id text)")
+        for ident, path in zip((FIRST, SECOND), self.paths, strict=True):
+            self.db.execute("insert into threads values(?, ?, null)", (ident, str(path)))
+            path.touch()
+        self.db.commit()
+
+    def test_writer_requires_write_access_and_expected_root(self):
+        proc = psutil.Process()
+        with self.paths[0].open("rb"), self.paths[1].open("ab"):
+            self.assertEqual(set(_writers(proc, self.sessions)), {self.paths[1]})
+            self.assertEqual(list(_writers(proc, self.root / "elsewhere")), [])
+        self.assertEqual(list(_writers(proc, self.sessions)), [])
+
+    def test_multiple_roots_and_helpers(self):
+        self.assertIsNone(indexed_root(self.root, self.paths))
+        self.db.execute("insert into thread_spawn_edges values(?)", (SECOND,))
+        self.db.commit()
+        self.assertEqual(indexed_root(self.root, self.paths), FIRST)
+        self.assertIsNone(indexed_root(self.root, self.paths[1:]))
+
+    def test_no_inherited_session_or_shell_link(self):
+        with patch.dict(os.environ, CODEX_HOME=str(self.root), CODEX_THREAD_ID=FIRST):
+            cli = Live(["codex.exe", "--no-daemon"])
+            self.assertEqual(cli.snapshot()["health"], "unlinked")
+            self.assertEqual(Live(["powershell.exe"]).snapshot()["health"], "unlinked")
+            self.assertTrue(arguments(["--demo"]).watch)
+
+    def test_claude_generated_id_must_be_unique_and_alive(self):
+        with patch.dict(os.environ, CLAUDE_CONFIG_DIR=str(self.root)):
+            cli = Live(["claude.exe"])
+        self.assertEqual(cli.argv[1:], ["--session-id", cli.ident])
+        cli.owner = Mock()
+        for directory in ("a", "b"):
+            path = self.root / "projects" / directory / (cli.ident + ".jsonl")
+            path.parent.mkdir(parents=True)
+            path.touch()
+            if directory == "a":
+                self.assertEqual(cli._resolve(), path)
+        self.assertIsNone(cli._resolve())
+        path.unlink()
+        cli.owner.is_running.return_value = False
+        self.assertIsNone(cli._resolve())
+
+
+if __name__ == "__main__":
+    unittest.main()

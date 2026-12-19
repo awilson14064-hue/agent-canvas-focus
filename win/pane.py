@@ -2,16 +2,16 @@
 
 import re
 
-from PySide6.QtCore import QEvent, QPointF, Qt, QRect
+from graphics import Artwork
+from native import SHORTCUTS
+from panels import PanelView
+from PySide6.QtCore import QEvent, QPointF, QRect, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QImage, QPainter
 from PySide6.QtWidgets import QWidget
-
-from native import SHORTCUTS
-from graphics import Artwork
-from panels import PanelView
 from surface import click, draw
 
 COLOR = re.compile(r"\x1b\[38;2;(\d+);(\d+);(\d+)m")
+RUN = re.compile(r"[!-~]+|[^\x20-\x7e]")
 LABELS = {"main": "Focus", "activity": "Activity", "progress": "Inside"}
 
 
@@ -86,11 +86,10 @@ class Pane(QWidget):
                 pieces = COLOR.split(row.removesuffix("\x1b[0m"))
                 for j in range(0, len(pieces), 4):
                     if j:
-                        painter.setPen(QColor(*map(int, pieces[j-3:j])))
-                    for ch in pieces[j]:
-                        if ch != " ":
-                            painter.drawText(QPointF(x, y), ch)
-                        x += self.dx
+                        painter.setPen(QColor(*map(int, pieces[j - 3 : j])))
+                    for run in RUN.finditer(pieces[j]):
+                        painter.drawText(QPointF(x + run.start() * self.dx, y), run.group())
+                    x += self.dx * len(pieces[j])
         self.text.update()
 
     def frame(self, size, pixels):
@@ -125,7 +124,9 @@ class Pane(QWidget):
             if key and key in SHORTCUTS + " ":
                 self.dispatch(key)
                 return
-        if not self.terminal and not mods & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier):
+        if not self.terminal and not mods & (
+            Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier
+        ):
             key = event.text().lower()
             if len(key) == 1:
                 self.dispatch(key)
@@ -168,8 +169,14 @@ class Pane(QWidget):
             kind, start, area = self.drag
             delta = event.globalPosition().toPoint() - start
             if kind == "size":
-                self.host.arrange(QRect(area.x(), area.y(), max(690, area.width() + delta.x()),
-                                        max(415, area.height() + delta.y())))
+                self.host.arrange(
+                    QRect(
+                        area.x(),
+                        area.y(),
+                        max(690, area.width() + delta.x()),
+                        max(415, area.height() + delta.y()),
+                    )
+                )
             else:
                 self.host.arrange(area.translated(delta))
         else:

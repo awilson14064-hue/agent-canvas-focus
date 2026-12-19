@@ -1,32 +1,36 @@
 """Identify a launched CLI by process identity and its own session evidence."""
 
 import ctypes as C
-from ctypes import wintypes as W
 import msvcrt
 import os
-from pathlib import Path
 import sqlite3
 import uuid
+from ctypes import wintypes as W
+from pathlib import Path
 
 import psutil
 import pywintypes
 import win32api
 import win32con
 import win32file
-
 from auto_source import indexed_root, local_program
 from claude_source import ClaudeSource
 from companion import Timeline
-from public_feed import UUID
 from source import CodexSource
+
+from public_feed import UUID
 
 FILE_READ_ATTRIBUTES = 0x80
 
 
 class Handle(C.Structure):
     _fields_ = [
-        ("value", W.HANDLE), ("references", C.c_size_t), ("pointers", C.c_size_t),
-        ("access", W.ULONG), ("type_index", W.ULONG), ("attributes", W.ULONG),
+        ("value", W.HANDLE),
+        ("references", C.c_size_t),
+        ("pointers", C.c_size_t),
+        ("access", W.ULONG),
+        ("type_index", W.ULONG),
+        ("attributes", W.ULONG),
         ("reserved", W.ULONG),
     ]
 
@@ -78,8 +82,12 @@ def _writers(owner, root):
             except pywintypes.error:
                 continue
             path = Path(name.removeprefix("\\\\?\\"))
-            if (path.is_relative_to(root) and path.suffix == ".jsonl"
-                    and path.name.startswith("rollout-") and UUID.fullmatch(path.stem[-36:])):
+            if (
+                path.is_relative_to(root)
+                and path.suffix == ".jsonl"
+                and path.name.startswith("rollout-")
+                and UUID.fullmatch(path.stem[-36:])
+            ):
                 yield path
     finally:
         process.Close()
@@ -91,8 +99,11 @@ def _codex(owner, home):
     for _ in range(5):
         chain.append(owner)
         writers.update(_writers(owner, home / "sessions"))
-        children = [p for p in owner.children()
-                    if p.exe() == owner.exe() and p.cmdline()[1:2] == ["app-server"]]
+        children = [
+            p
+            for p in owner.children()
+            if p.exe() == owner.exe() and p.cmdline()[1:2] == ["app-server"]
+        ]
         if not children:
             break
         if len(children) != 1:
@@ -121,7 +132,9 @@ class Live:
             self.home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").resolve()
         elif name == "claude.exe" and len(argv) == 1:
             self.name = "Claude Code"
-            self.home = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude").resolve()
+            self.home = Path(
+                os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude"
+            ).resolve()
             self.ident = str(uuid.uuid4())
             self.argv.extend(["--session-id", self.ident])
         else:
@@ -153,7 +166,10 @@ class Live:
             self.revision += 1
             source = None
             if selected:
-                source = (CodexSource(selected, self.home) if self.name == "Codex"
-                          else ClaudeSource(selected))
+                source = (
+                    CodexSource(selected, self.home)
+                    if self.name == "Codex"
+                    else ClaudeSource(selected)
+                )
             self.timeline = Timeline(source, self.name, self.public)
         return dict(self.timeline.snapshot(), revision=self.revision)

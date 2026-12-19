@@ -2,7 +2,10 @@
 
 import sys
 
-from gl_scene import ATLAS, RenderError, Renderer
+if __package__:
+    from .gl_scene import ATLAS, RenderError, Renderer
+else:
+    from gl_scene import ATLAS, RenderError, Renderer
 
 
 def frame_size(rect):

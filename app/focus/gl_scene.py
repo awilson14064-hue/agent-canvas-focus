@@ -1,7 +1,7 @@
 """Common OpenGL passes for Linux EGL, Windows and frame tests."""
 
-from pathlib import Path
 import sys
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SHADERS = ROOT / "shaders"
@@ -40,7 +40,7 @@ class Renderer:
 
     def draw(self, name, params, instances, vertices=6):
         uniform, vao = self.passes[name]
-        uniform.value = params[:uniform.array_length]
+        uniform.value = params[: uniform.array_length]
         vao.render(vertices=vertices, instances=instances)
 
     def render(self, params):
@@ -74,7 +74,7 @@ class Renderer:
         self.ctx.enable_only(gl.BLEND)
         self.ctx.blend_func = gl.ONE, gl.ONE_MINUS_SRC_ALPHA
         self.atlas.use(0)
-        fb.clear(3/255, 8/255, 17/255, 1)
+        fb.clear(3 / 255, 8 / 255, 17 / 255, 1)
         if params[32] < 2:
             field = params.copy()
             if params[32] == 1:

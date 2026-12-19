@@ -1,13 +1,13 @@
 """Windows host for the shared Agent Canvas Focus controller."""
 
 import argparse
+import sys
+import time
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-import sys
-import time
 
-from PySide6.QtCore import QTimer, Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication, QMessageBox
 
@@ -15,13 +15,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "app/focus"))
 import native
 from companion import Timeline, open_source
-from dialogs import Chooser, ICON, QUALITIES, Studio
+from dialogs import ICON, QUALITIES, Chooser, Studio
 from graphics import configure
 from live import Live
 from mac_rails import parameters
 from pack import LocalPack
 from pane import Pane
-from preferences import Preferences, STYLES, config_file
+from preferences import STYLES, Preferences, config_file
 from terminal import Terminal, executable
 from workarea import constrain, workarea
 
@@ -59,13 +59,18 @@ class Observer:
         self.pending = None
         self.last = Timeline(None, getattr(source, "name", "Focus")).snapshot()
 
-    def snapshot(self):
+    def collect(self):
         if self.pending and self.pending.done():
             try:
                 self.last = self.pending.result()
             except Exception:
-                self.last = dict(self.last, health="unavailable", frames=[], peers=[], lastUpdate=None)
+                self.last = dict(
+                    self.last, health="unavailable", frames=[], peers=[], lastUpdate=None
+                )
             self.pending = None
+
+    def snapshot(self):
+        self.collect()
         if not self.pending:
             self.pending = self.pool.submit(self.source.snapshot)
         return self.last
@@ -91,7 +96,9 @@ class Workspace:
         else:
             source = Timeline(None, "No live source")
         self.observer = Observer(source)
-        self.session = native.Session(self.observer, args, Preferences(config_file(), bool(self.pack)))
+        self.session = native.Session(
+            self.observer, args, Preferences(config_file(), bool(self.pack))
+        )
         self.main = Pane(self, "main")
         self.panes = {"main": self.main, **{n: Pane(self, n, self.main) for n in native.VIEWS}}
         if args.gallery:
@@ -102,7 +109,7 @@ class Workspace:
         self.closed = False
         self.places = {}
         self.pool = ThreadPoolExecutor(1, thread_name_prefix="artwork")
-        self.gpu = args.quality == 'gl'
+        self.gpu = args.quality == "gl"
         self.job = None
         self.stamps = deque(maxlen=121)
         self.next_art = self.next_text = 0
@@ -163,6 +170,7 @@ class Workspace:
         if self.session.panel:
             if self.studio:
                 self.studio.close()
+                self.studio.deleteLater()
             self.studio = Studio(self, self.session.panel)
             self.session.panel = None
             self.studio.finished.connect(self.studio.timer.stop)
@@ -190,7 +198,7 @@ class Workspace:
     def render(self, jobs, data):
         result = {}
         for name, size, params in jobs:
-            targets = tuple(params[23:23 + int(params[17])]) if name == "main" else (0.5,)
+            targets = tuple(params[23 : 23 + int(params[17])]) if name == "main" else (0.5,)
             result[name] = native.prepare_pixels(
                 (0, 0, *size), data, targets, data["phase"], self.pack, name
             )
@@ -210,9 +218,15 @@ class Workspace:
             except Exception as exc:
                 self.error(f"Unable to render the workspace. {exc}")
                 return
-        if now < self.next_text and (self.job or now < self.next_art):
-            return
         s = self.session
+        if now < self.next_text and (
+            self.job or now < self.next_art or (not self.dirty and (s.still or s.paused))
+        ):
+            return
+        if not s.paused and not s.demo and self.observer.pending and self.observer.pending.done():
+            self.observer.collect()
+            s.live = self.observer.last
+            self.next_text = 0
         data = s.update(time.monotonic())
         if list(self.places) != ["main", *s.wanted()]:
             self.arrange(self.area)
@@ -232,14 +246,16 @@ class Workspace:
                     self.gpu = False
                     break
         self.accelerated = bool(self.gpu and values[0][0])
-        jobs = [(name, self.size(name), p)
-                for name, p in zip(self.panes, values) if name in self.places]
+        jobs = [
+            (name, self.size(name), p)
+            for name, p in zip(self.panes, values, strict=True)
+            if name in self.places
+        ]
         if self.accelerated:
             for name, _, p in jobs:
                 art = self.panes[name].art
                 art.params = p
-                if art.isHidden():
-                    art.show()
+                art.setVisible(True)
                 art.update()
         else:
             data = dict(data, pulses=tuple(s.pulses), routes=tuple(s.wanted()))
@@ -257,10 +273,13 @@ class Workspace:
         if self.closed:
             return True
         if self.terminal and not force:
-            reply = QMessageBox.question(self.main, "Close workspace?",
+            reply = QMessageBox.question(
+                self.main,
+                "Close workspace?",
                 "Closing the workspace stops the running CLI. Close it now?",
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
-                QMessageBox.StandardButton.Cancel)
+                QMessageBox.StandardButton.Cancel,
+            )
             if reply != QMessageBox.StandardButton.Yes:
                 return False
         self.closed = True

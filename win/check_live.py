@@ -1,20 +1,20 @@
 """Native Windows smoke test. Uses a temporary synthetic CLI, never a real chat."""
 
+import itertools
 import json
 import os
-from pathlib import Path
 import sqlite3
 import subprocess
 import sys
 import tempfile
 import time
-
-from PySide6.QtCore import QPoint, Qt
-from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from pathlib import Path
 
 from focus import Workspace, arguments, configure
 from preferences import Preferences, config_file
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication
 from surface import buttons
 
 ID = "11111111-1111-1111-1111-111111111111"
@@ -52,8 +52,11 @@ def fixture(root):
         for ident in (ID, OTHER):
             path = root / "sessions" / f"rollout-{ident}.jsonl"
             db.execute("insert into threads values(?, ?, null)", (ident, "\\\\?\\" + str(path)))
-            event = dict(timestamp="2026-12-12T00:00:00Z", type="event_msg",
-                         payload=dict(type="task_started", turn_id=ident))
+            event = {
+                "timestamp": "2026-12-12T00:00:00Z",
+                "type": "event_msg",
+                "payload": {"type": "task_started", "turn_id": ident},
+            }
             path.write_text(json.dumps(event) + "\n")
     db.close()
     source = root / "Fixture.cs"
@@ -71,13 +74,15 @@ def until(condition, timeout=8):
             raise AssertionError(f"Timed out at line {sys._getframe(1).f_lineno}")
         # Give the reader and observer threads time outside the GUI test loop.
         QApplication.processEvents()
-        time.sleep(.005)
+        time.sleep(0.005)
 
 
 def select(pane, key):
-    for x, y, label, command in buttons(pane.name, pane.snapshot, *pane.grid):
+    for x, y, _label, command in buttons(pane.name, pane.snapshot, *pane.grid):
         if command == key:
-            point = QPoint(round(pane.x0 + (x + .5) * pane.dx), round(pane.y0 + (y + .5) * pane.dy))
+            point = QPoint(
+                round(pane.x0 + (x + 0.5) * pane.dx), round(pane.y0 + (y + 0.5) * pane.dy)
+            )
             QTest.mouseClick(pane, Qt.MouseButton.LeftButton, pos=point)
             return
     raise AssertionError(f"Missing control {key}")
@@ -86,7 +91,9 @@ def select(pane, key):
 def exercise(work, replay):
     main, side, lower = work.panes.values()
     session = work.session
-    until(lambda: all(p.isVisible() and p.art and len(p.art.stamps) > 5 for p in work.panes.values()))
+    until(
+        lambda: all(p.isVisible() and p.art and len(p.art.stamps) > 5 for p in work.panes.values())
+    )
     assert all(p.geometry().getRect() == work.places[p.name] for p in work.panes.values())
     assert all(work.bounds.contains(p.geometry()) for p in work.panes.values())
     assert work.main.geometry().bottom() == work.bounds.bottom() - 12
@@ -106,8 +113,21 @@ def exercise(work, replay):
         assert session.insight == "Details"
         QTest.keyClick(lower, Qt.Key.Key_Tab)
         assert lower.snapshot["lower"] == "Map"
+        session.index = 10  # +00:40, Web fetch
+        until(lambda: len(lower.snapshot["frames"]) == 11)
         select(lower, "panel/Guide")
         assert lower.snapshot["lower"] == "Guide"
+        assert "developer.mozilla.org" in "".join(lower.lines)
+        QTest.keyClick(lower, Qt.Key.Key_Return)
+        assert lower.snapshot["guide"] == "flow"
+        assert "developer.mozilla.org" in "".join(lower.lines)
+        side.pointer(QPoint(100, 100), 64)
+        assert session.review["seq"] == 9 and "test_shortcuts.py" in "".join(lower.lines)
+        assert "developer.mozilla.org" not in "".join(lower.lines)
+        side.pointer(QPoint(100, 100), 65)
+        assert session.review is None
+        select(lower, "panel/Inside")
+        assert "developer.mozilla.org" in "".join(lower.lines)
         QTest.keyClick(main, Qt.Key.Key_4)
     else:
         output = []
@@ -162,7 +182,9 @@ def exercise(work, replay):
     until(lambda: lower.isVisible() and side.isVisible())
     work.arrange(original)
     work.arrange(original.translated(0, 150))
-    assert work.area == original and all(work.bounds.contains(p.geometry()) for p in work.panes.values())
+    assert work.area == original and all(
+        work.bounds.contains(p.geometry()) for p in work.panes.values()
+    )
     work.action("main", "set/wordmark/0")
     work.action("main", "set/edge/1")
     until(lambda: main.background and main.art.isHidden())
@@ -177,8 +199,8 @@ def exercise(work, replay):
             stamps = list(pane.art.stamps)
             assert len(stamps) > 10
             rate = (len(stamps) - 1) / (stamps[-1] - stamps[0])
-            gaps = sorted((b-a)*1000 for a, b in zip(stamps, stamps[1:]))
-            print(f"{pane.name} Qt swaps {rate:.2f}/s, p95 {gaps[int(.95*len(gaps))]:.1f} ms")
+            gaps = sorted((b - a) * 1000 for a, b in itertools.pairwise(stamps))
+            print(f"{pane.name} Qt swaps {rate:.2f}/s, p95 {gaps[int(0.95 * len(gaps))]:.1f} ms")
         QTest.keyClick(main, Qt.Key.Key_Q)
     else:
         terminal.input("exit\r")
@@ -194,8 +216,11 @@ def main():
     app.setQuitOnLastWindowClosed(False)
     with tempfile.TemporaryDirectory(prefix="Focus test ") as directory:
         root = Path(directory)
-        os.environ.update(CODEX_HOME=directory, CODEX_THREAD_ID=OTHER,
-                          AGENT_CANVAS_SETTINGS=str(root / "settings.json"))
+        os.environ.update(
+            CODEX_HOME=directory,
+            CODEX_THREAD_ID=OTHER,
+            AGENT_CANVAS_SETTINGS=str(root / "settings.json"),
+        )
         replay = "--demo" in sys.argv
         opts = ["--demo"] if replay else ["--cwd", directory, "--program", str(fixture(root))]
         work = Workspace(arguments(["--hold", *opts]))
@@ -204,7 +229,9 @@ def main():
         finally:
             work.finish(force=True)
             app.processEvents()
-    print("Windows guided replay passed" if replay else "Windows ConPTY and synthetic writer passed")
+    print(
+        "Windows guided replay passed" if replay else "Windows ConPTY and synthetic writer passed"
+    )
 
 
 if __name__ == "__main__":
