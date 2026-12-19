@@ -15,6 +15,11 @@ from pathlib import Path
 import stat
 from uuid import UUID
 
+if __package__:
+    from .transcript import open_readonly
+else:
+    from transcript import open_readonly
+
 
 MAX_READ = 2 * 1024 * 1024
 MAX_EVENTS = 256
@@ -75,8 +80,7 @@ class ClaudeSource:
         monitoring failure and carries no claim about the running task.
         """
         try:
-            flags = os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW
-            fd = os.open(self._path, flags)
+            fd = open_readonly(self._path)
             try:
                 info = os.fstat(fd)
                 if not stat.S_ISREG(info.st_mode):
