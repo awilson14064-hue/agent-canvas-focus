@@ -77,6 +77,23 @@ class ClaudeSourceTests(unittest.TestCase):
             stream.write("\n" + final + "\n")
         self.assertEqual(self.kinds(), ["complete"])
 
+    def test_fetch_and_file_stay_with_their_own_result(self):
+        fetch = call(1, "WebFetch", "a")
+        fetch["message"]["content"][0]["input"] = dict(
+            url="https://docs.example.org/intro?key=SENSITIVE", prompt="SENSITIVE"
+        )
+        read = call(2, "Read", "b")
+        read["message"]["content"][0]["input"] = dict(file_path="C:/SENSITIVE/README.md")
+        self.add(fetch, read)
+        self.assertEqual(self.reader.poll(), [])
+        self.assertNotIn("SENSITIVE", repr(self.reader._tools))
+        self.add(result(3, "b"), result(4, "a"))
+        events = self.reader.poll()
+        self.assertEqual([e["callDetail"] for e in events],
+                         ["Read · README.md", "WebFetch · docs.example.org/intro"])
+        self.assertEqual(events[1]["toolName"], "Web fetch")
+        self.assertNotIn("SENSITIVE", json.dumps(events))
+
     def test_tool_results_pair_by_id_and_omit_content(self):
         self.add(
             row(1, "user", TEXT, promptId="SENSITIVE"),
@@ -99,8 +116,13 @@ class ClaudeSourceTests(unittest.TestCase):
             [e["kind"] for e in events],
             ["start", "warning", "read", "command", "search", "edit", "tool"],
         )
-        for event in events:
-            self.assertEqual(set(event), {"id", "time", "kind"})
+        labels = [None, "Edit", "Read", "Bash", "WebSearch", "Write", None]
+        self.assertEqual([e.get("callDetail") for e in events], labels)
+        for event, label in zip(events, labels):
+            expected = {"id", "time", "kind"}
+            if label:
+                expected.update(("toolName", "callDetail"))
+            self.assertEqual(set(event), expected)
             self.assertRegex(event["id"], r"^[0-9a-f]{32}$")
             self.assertEqual(event["time"], 1796083200.2)
         self.assertNotIn("SENSITIVE", json.dumps(events))

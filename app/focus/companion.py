@@ -12,6 +12,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(HERE))
+import call_context
 from model import ViewModel
 from public_feed import UUID, public_text
 
@@ -27,6 +28,7 @@ EXAMPLE = [
     ("reply", "The reviewer spotted a second case involving the Escape key."),
     ("resume", "I’ll check both ways of closing the panel."),
     ("check", "The shortcut works after closing with Escape or the mouse."),
+    ("read", "I checked the browser documentation for keyboard focus."),
     ("attention", "One choice remains. Should the search box remember its last query?"),
     ("resume", "I’ll keep the current search behavior."),
     ("complete", "The shortcut now works after the panel closes. Both checks passed."),
@@ -49,6 +51,11 @@ def demo_frames():
                 peer="Reviewer" if kind in ("delegate", "wait", "reply") else "",
             )
         )
+    result[1]["callDetail"] = "shortcuts.py"
+    result[2]["callDetail"] = "panel.py"
+    result[4]["callDetail"] = "panel.py"
+    result[9].update(toolName="Test", callDetail="test_shortcuts.py")
+    result[10].update(toolName="Web fetch", callDetail="WebFetch · developer.mozilla.org/…/focus")
     return result
 
 
@@ -166,6 +173,8 @@ class Timeline:
                     "Web fetch",
                 ):
                     frame["toolName"] = event["toolName"]
+                    if detail := call_context.detail(event):
+                        frame["callDetail"] = detail
                 self.frames.append(frame)
                 if comment:
                     self.last_update = frame

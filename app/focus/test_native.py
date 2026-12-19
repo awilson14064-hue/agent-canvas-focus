@@ -39,11 +39,11 @@ class ViewControllerTests(unittest.TestCase):
         s.update(now + 8)
         s.update(now + 12)
         self.assertEqual(s.wanted(), ["activity", "progress"])
-        for i in range(4, 13):
+        for i in range(4, len(s.example) - 1):
             s.update(now + i * 4)
         self.assertEqual(s.data["frames"][-1]["state"], "complete")
         self.assertEqual(s.wanted(), ["activity", "progress"])
-        s.update(now + 61)
+        s.update(now + 4 * (len(s.example) - 2) + 13)
         self.assertEqual(s.wanted(), [])
         s.key("main", "f")
         self.assertEqual(s.wanted(), ["activity", "progress"])

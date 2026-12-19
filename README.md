@@ -78,7 +78,7 @@ Click a tab in the bottom pane or press **Tab** there to cycle them. On a narrow
 | --- | --- |
 | Inside | See the input, operation and output. Scroll to review nearby calls. Use **X** to return to the live action. |
 | Map | Follow the arrows through recorded calls. Click an icon to open its illustration and select the same event above. |
-| Guide | Open the matching card. Select **All icons** or press **/** to browse by picture. Click an icon for an example, then press **Enter** to switch between the card and its flow. Use the wheel or brackets to move through entries or pages. |
+| Guide | Select a timeline step to see its tool, time and available target. Browse another card to see the latest matching call in this turn. Select **All icons** or press **/** to browse by picture. Click an icon for an example, then press **Enter** to switch between the card and its flow. Use the wheel or brackets to move through entries or pages. |
 | Summary | Compare recent lookups, edits, tests, actions, helper events and updates. The most frequent groups fit first. |
 | History | Revisit recent events and select an earlier step. |
 
@@ -137,7 +137,9 @@ Settings save per theme in `$XDG_CONFIG_HOME/agent-canvas/focus.json`, normally 
 
 For local Codex launches, Focus adds `--no-daemon` when the installed CLI advertises it, so a writer can be identified for that terminal. Automatic binding looks for the directly launched CLI process and its own session evidence. The reader does not choose the newest log. When identity is ambiguous, it stays unlinked. An unlinked or unavailable source cannot establish that work finished. Completion describes a turn and helpers may continue.
 
-The views use recognized public events. They omit private reasoning, raw tool output, prompts and arbitrary command arguments. A recognized command can show a single label such as **Search**, **Read** or **Test**. A command without reliable evidence remains **Shell**. Some calls appear only when the provider reports their completion. To display filtered public Codex commentary, check **Include filtered public updates from Codex** or pass `--public-updates` before `--program`. Claude Code uses structural events only. Provider formats and process wrappers can change. In those cases choose an explicit session or transcript.
+Guide, Inside and Activity can show a short filename, a web host and short page name, a repository and issue or PR number, or a recognized Git operation. For example, selecting Web fetch can show `WebFetch · docs.example.org/…/install`. Guide labels the selected step or the latest matching call. Replay examples are synthetic. If no detail is available, a card can still show a labeled teaching example. URL credentials, query strings, fragments, full local paths and search terms are omitted. Filenames and domains may identify a project, so check the screen before sharing it.
+
+The views use recognized public events. They omit private reasoning, raw tool output, prompts and arbitrary command arguments. A recognized command can show a single label such as **Search**, **Read** or **Test**. A command without reliable evidence remains **Shell**. Some calls appear only when the provider reports their completion. To display filtered public Codex commentary, check **Include filtered public updates from Codex** or pass `--public-updates` before `--program`. Claude Code pairs recognized tool calls with results by ID and skips result bodies. Provider formats and process wrappers can change. In those cases choose an explicit session or transcript.
 
 ## Launch options
 

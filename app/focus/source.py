@@ -31,6 +31,11 @@ if __package__:
 else:
     from model import from_public_feed
 
+if __package__:
+    from . import call_context
+else:
+    import call_context
+
 
 _READ = feed.MAX_READ
 _STARTUP = 8 * _READ
@@ -44,7 +49,7 @@ _SENSITIVE = re.compile(
 )
 _ITEM = re.compile(
     rb'"type"\s*:\s*"(?:AgentMessage|CommandExecution|FileChange|'
-    rb'ImageView|SubAgentActivity|McpToolCall)"'
+    rb'ImageView|SubAgentActivity|McpToolCall|WebSearch)"'
 )
 _CALLS = {"send_message": "message", "followup_task": "delegate"}
 
@@ -182,6 +187,23 @@ def _command_name(item):
     return "Shell"
 
 
+def _operation(item):
+    name = item.get("tool")
+    if isinstance(name, dict):
+        name = name.get("name")
+    if not isinstance(name, str) or len(name) > 160:
+        return ""
+    if name.startswith("functions."):
+        return name.removeprefix("functions.")
+    if name.startswith("mcp__"):
+        parts = name.split("__")
+        if len(parts) in (3, 4) and all(
+            re.fullmatch(r"[A-Za-z0-9_-]+", p) for p in parts[1:-1]
+        ):
+            return parts[-1]
+    return name
+
+
 def _tool_name(item, event_kind):
     kind = item.get("type")
     if kind == "CommandExecution":
@@ -193,21 +215,7 @@ def _tool_name(item, event_kind):
     if kind == "SubAgentActivity":
         return _HELPERS.get(event_kind)
     if kind == "McpToolCall":
-        name = item.get("tool")
-        if isinstance(name, dict):
-            name = name.get("name")
-        if isinstance(name, str) and len(name) <= 160:
-            # Resolve only complete known wrapper shapes, never suffix matches.
-            if name.startswith("functions."):
-                name = name.removeprefix("functions.")
-            elif name.startswith("mcp__"):
-                parts = name.split("__")
-                if len(parts) in (3, 4) and all(
-                    re.fullmatch(r"[A-Za-z0-9_-]+", p) for p in parts[1:-1]
-                ):
-                    name = parts[-1]
-            return _OPERATIONS.get(name, "Tool call")
-        return "Tool call"
+        return _OPERATIONS.get(_operation(item), "Tool call")
     return None
 
 
@@ -265,6 +273,8 @@ def _eligible(line):
             )
         )
     if b'"response_item"' in head:
+        if b'"web_search_call"' in head:
+            return True
         return (b'"message"' in head and re.search(rb'"role"\s*:\s*"assistant"', head)) or (
             b'"function_call"' in head and re.search(rb'"namespace"\s*:\s*"collaboration"', head)
         )
@@ -324,6 +334,10 @@ class CodexSource:
                 return None
             self._inherited = False
         if row["type"] == "response_item":
+            if typ == "web_search_call":
+                if p.get("status") != "completed" or (turn and self._turn and turn != self._turn):
+                    return None
+                return self._web(p, stamp)
             if typ == "function_call":
                 call = p.get("call_id")
                 if (
@@ -361,6 +375,10 @@ class CodexSource:
             if not action or not peer:
                 return None
             summary = dict(id="item:" + ident, category=action)
+        elif kind == "WebSearch":
+            if item.get("status") not in (None, "completed"):
+                return None
+            return self._web(item, stamp)
         elif kind == "McpToolCall":
             if item.get("status") != "completed" or not isinstance(ident, str) or not ident:
                 return None
@@ -390,6 +408,9 @@ class CodexSource:
         label = _tool_name(item, event["kind"])
         if label:
             event["toolName"] = label
+            detail = call_context.codex(item, label, _operation(item))
+            if detail:
+                event["callDetail"] = detail
         event.update(_receipt(item))
         if peer:
             event["peer"] = peer
@@ -398,6 +419,21 @@ class CodexSource:
             if not _SENSITIVE.search(text):
                 event["public"] = feed.public_text(text, 220)
         return event
+
+    def _web(self, item, stamp):
+        action = item.get("action")
+        if not isinstance(action, dict):
+            return None
+        operation = action.get("type")
+        if operation not in ("search", "open_page", "find_in_page"):
+            return None
+        fetch = operation != "search"
+        ident = item.get("id") or (stamp.isoformat(), operation)
+        key = _opaque(self.session, self._generation, "web", ident)
+        page = call_context.page(action.get("url")) if fetch else ""
+        return dict(id=key, time=stamp.timestamp(), kind="read" if fetch else "search",
+                    toolName="Web fetch" if fetch else "Web search",
+                    callDetail=operation + (" · " + page if page else ""))
 
     def _lifecycle_before_tail(self, stream):
         """Recover explicit turn evidence when one turn exceeds the startup tail.

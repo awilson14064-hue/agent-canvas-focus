@@ -46,7 +46,8 @@ class LinkedViews(unittest.TestCase):
         self.assertEqual(NAMES[self.view.index], "Read")
         self.assertIn("EXAMPLE", self.output())
         self.press("\r")
-        self.assertIn("Example", self.output())
+        self.assertIn("Replay example", self.output())
+        self.assertIn("panel.py", self.output())
         self.assertIn("Open", self.output())
         self.key("/")
         self.assertEqual(self.data["guide"], "grid")
@@ -67,6 +68,33 @@ class LinkedViews(unittest.TestCase):
         self.key(click("progress", self.data, 51, 17, b"\033[<64;18;7M"))
         self.assertEqual(self.view.index, 2)
         self.assertEqual(self.data["review"]["seq"], 2)
+
+    def test_guide_uses_selected_call_then_latest_without_crossing_turns(self):
+        s = make_session(demo=False, hold=True)
+        feed = Mock()
+        feed.poll.return_value = [
+            dict(id=i, time=i, kind="read", toolName="Web fetch",
+                 callDetail="WebFetch · example.org/" + leaf)
+            for i, leaf in enumerate(("first", "second"), 1)
+        ]
+        s.source = Timeline(feed, "Claude Code")
+        self.s = s
+        self.update()
+        self.press("panel/Guide")
+        self.assertIn("example.org/second", self.output())
+        self.key("review/1")
+        self.assertEqual(self.view.panel, "Guide")
+        self.assertIn("SELECTED", self.output())
+        self.assertIn("example.org/first", self.output())
+        self.assertNotIn("second", self.output())
+        for pane in ("activity", "progress"):
+            text = "".join(draw(pane, dict(self.data, lower="Inside"), 51, 17, 0))
+            self.assertIn("example.org/first", text)
+        self.assertNotIn("example.org", repr(panels.snapshot(self.data)))
+        self.key("x")
+        self.data["frames"].append(dict(kind="start", seq=3, state="working", time=3))
+        self.assertNotIn("example.org", self.output())
+        self.assertIn("EXAMPLE", self.output())
 
     def test_tab_cycles_all_panels_without_changing_positions(self):
         positions = {}

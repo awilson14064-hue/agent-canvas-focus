@@ -1,9 +1,14 @@
 """Read structural activity from one explicitly selected Claude Code transcript.
 
-Only event kinds, timestamps, opaque IDs and the generic Helper label leave this
-adapter. It never searches other transcripts or submits commands. A completed
+Only structural events and bounded tool labels leave this adapter.
+It never searches other transcripts or submits commands. A completed
 turn is scoped to the main assistant, independent of outstanding helper tasks.
 """
+
+if __package__:
+    from . import call_context
+else:
+    import call_context
 
 from collections import OrderedDict, deque
 from datetime import datetime
@@ -192,9 +197,18 @@ class ClaudeSource:
                 # several tool results carried a particular helper's answer.
                 metadata = row.get("toolUseResult") if len(results) == 1 else None
                 for index, result in enumerate(results):
-                    signal = self._result(result, metadata)
+                    matched = self._tools.pop(_key(result.get("tool_use_id")), None)
+                    if not matched:
+                        continue
+                    action, label, detail = matched
+                    signal = self._result(result, metadata, action)
                     if signal:
-                        yield self._event(signal, stamp, f"{ident}:{index}")
+                        event = self._event(signal, stamp, f"{ident}:{index}")
+                        if label:
+                            event["toolName"] = label
+                        if detail:
+                            event["callDetail"] = detail
+                        yield event
             elif row.get("turnOrigin") in ("human", "sdk") or (
                 row.get("turnOrigin") is None
                 and row.get("promptSource") != "system"
@@ -219,15 +233,20 @@ class ClaudeSource:
             if not call or not isinstance(name, str) or call in self._tools:
                 continue
             action = _TOOLS.get(name, "tool")
-            _remember(self._tools, call, action, MAX_TOOLS)
+            label = {"WebFetch": "Web fetch", "WebSearch": "Web search",
+                     "Read": "Read", "Edit": "Edit", "Write": "Edit", "MultiEdit": "Edit",
+                     "NotebookEdit": "Edit", "Grep": "Search", "Glob": "Search",
+                     "Bash": "Shell"}.get(name)
+            detail = ""
+            if label:
+                value = call_context.target(label, call_context.arguments(tool.get("input")))
+                detail = name + (" · " + value if value else "")
+            _remember(self._tools, call, (action, label, detail), MAX_TOOLS)
             if action in ("wait", "delegate"):
                 yield self._event(action, stamp, f"{ident}:{index}")
 
-    def _result(self, block, metadata):
+    def _result(self, block, metadata, action):
         """Only a matched result can confirm an edit, response or helper finish."""
-        action = self._tools.pop(_key(block.get("tool_use_id")), None)
-        if not action:
-            return None
         if block.get("is_error"):
             return "attention" if action == "wait" else "warning"
         if action == "wait":
