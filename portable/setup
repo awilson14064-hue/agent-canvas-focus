@@ -80,7 +80,7 @@ import gi, numpy, PIL, Xlib, sys
 gi.require_version("Gtk", "3.0")
 gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import Gtk, GdkPixbuf
-GdkPixbuf.Pixbuf.new_from_file(sys.argv[1] + "/assets/branding/agent-canvas.png")
+GdkPixbuf.Pixbuf.new_from_file(sys.argv[1] + "/assets/branding/agent-canvas-app.png")
 PY
 bin/kitty --version
 cd "$root"
