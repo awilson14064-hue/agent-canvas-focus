@@ -17,6 +17,9 @@ from winpty import PTY, Backend, WinptyError
 from native import SHORTCUTS
 from prepare import ASSETS
 
+HOST_FLAGS = os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "")
+os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = (HOST_FLAGS + " --disable-gpu").strip()
+
 
 def executable(name):
     result = shutil.which(name)
@@ -108,6 +111,10 @@ class Terminal(QObject):
             return
         try:
             env = dict(os.environ, TERM="xterm-256color", COLORTERM="truecolor")
+            if HOST_FLAGS:
+                env["QTWEBENGINE_CHROMIUM_FLAGS"] = HOST_FLAGS
+            else:
+                env.pop("QTWEBENGINE_CHROMIUM_FLAGS", None)
             env.pop("CODEX_THREAD_ID", None)
             env.pop("CODEX_TURN_ID", None)
             block = "\0".join(f"{k}={v}" for k, v in sorted(env.items())) + "\0"

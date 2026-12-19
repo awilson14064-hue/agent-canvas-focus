@@ -7,11 +7,21 @@ from PySide6.QtGui import QColor, QFont, QFontMetricsF, QImage, QPainter
 from PySide6.QtWidgets import QWidget
 
 from native import SHORTCUTS
+from graphics import Artwork
 from panels import PanelView
 from surface import click, draw
 
 COLOR = re.compile(r"\x1b\[38;2;(\d+);(\d+);(\d+)m")
 LABELS = {"main": "Focus", "activity": "Activity", "progress": "Inside"}
+
+
+class TextLayer(QWidget):
+    """Cache the read-only cell grid separately from the faster GL surface."""
+
+    def paintEvent(self, event):
+        if self.parent().overlay:
+            with QPainter(self) as painter:
+                painter.drawImage(0, 0, self.parent().overlay)
 
 
 class Pane(QWidget):
@@ -26,9 +36,14 @@ class Pane(QWidget):
         self.terminal = None
         self.background = self.overlay = self.snapshot = self.drag = None
         self.grid = self.lines = None
-        self.flipped = False
+        self.art = Artwork(self) if workspace.args.quality == "gl" else None
+        self.text = TextLayer(self)
+        self.text.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
 
     def resizeEvent(self, event):
+        self.text.setGeometry(self.rect())
+        if self.art:
+            self.art.setGeometry(self.rect())
         gutter = max(17, round(34 / self.devicePixelRatioF()))
         if self.terminal:
             self.terminal.view.setGeometry(self.rect().adjusted(gutter, gutter, -gutter, -gutter))
@@ -76,11 +91,12 @@ class Pane(QWidget):
                         if ch != " ":
                             painter.drawText(QPointF(x, y), ch)
                         x += self.dx
-        self.update()
+        self.text.update()
 
-    def frame(self, size, pixels, flipped):
+    def frame(self, size, pixels):
         self.background = QImage(pixels, *size, size[0] * 4, QImage.Format.Format_RGBA8888)
-        self.flipped = flipped
+        if self.art:
+            self.art.hide()
         self.update()
 
     def paintEvent(self, event):
@@ -88,13 +104,7 @@ class Pane(QWidget):
             if self.background is None:
                 painter.fillRect(self.rect(), QColor(3, 8, 17))
             else:
-                if self.flipped:
-                    painter.translate(0, self.height())
-                    painter.scale(1, -1)
                 painter.drawImage(self.rect(), self.background)
-                painter.resetTransform()
-            if self.overlay:
-                painter.drawImage(0, 0, self.overlay)
 
     def dispatch(self, key):
         if self.panel and self.grid:

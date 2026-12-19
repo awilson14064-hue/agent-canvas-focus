@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / "app/focus"))
 import native
 from companion import Timeline, open_source
 from dialogs import Chooser, ICON, QUALITIES, Studio
+from graphics import configure
 from live import Live
 from mac_rails import parameters
 from pack import LocalPack
@@ -100,19 +101,13 @@ class Workspace:
         self.closed = False
         self.places = {}
         self.pool = ThreadPoolExecutor(1, thread_name_prefix="artwork")
-        self.gpu = self.job = None
+        self.gpu = args.quality == 'gl'
+        self.job = None
         self.stamps = deque(maxlen=121)
         self.next_art = self.next_text = 0
         self.dirty = True
         self.accelerated = False
         self.fallback = ""
-        if args.quality == "gl":
-            try:
-                from artwork import Artwork
-                self.gpu = self.pool.submit(Artwork).result()
-            except Exception as exc:
-                self.fallback = "OpenGL unavailable"
-                print("Focus is using CPU artwork.", exc, file=sys.stderr)
         self.session.update(time.monotonic())
         self.arrange(self.area)
         if not args.watch:
@@ -167,12 +162,13 @@ class Workspace:
         if self.session.still or self.session.paused:
             return "Motion paused"
         mode = "OpenGL" if self.accelerated else self.fallback or "CPU"
-        return mode + "   ·   " + native.delivery_summary(self.stamps, time.monotonic())
+        stamps = self.main.art.stamps if self.accelerated else self.stamps
+        return mode + "   ·   " + native.delivery_summary(stamps, time.perf_counter())
 
-    def size(self, name, accelerated):
+    def size(self, name):
         pane = self.panes[name]
         w, h = pane.width(), pane.height()
-        if accelerated or self.args.quality == "native":
+        if self.args.quality == "native":
             scale = pane.devicePixelRatioF()
         elif self.args.quality == "1x":
             scale = 1
@@ -180,22 +176,19 @@ class Workspace:
             scale = min(1, (560 if name == "main" else 340) / max(w, h))
         return round(w * scale), round(h * scale)
 
-    def render(self, jobs, accelerated, data):
+    def render(self, jobs, data):
         result = {}
         for name, size, params in jobs:
-            if accelerated:
-                params[:2] = size
-                result[name] = (size, self.gpu.draw(params), True)
-            else:
-                targets = tuple(params[23:23 + int(params[17])]) if name == "main" else (0.5,)
-                pixels = native.prepare_pixels((0, 0, *size), data, targets, data["phase"], self.pack, name)
-                result[name] = (*pixels, False)
+            targets = tuple(params[23:23 + int(params[17])]) if name == "main" else (0.5,)
+            result[name] = native.prepare_pixels(
+                (0, 0, *size), data, targets, data["phase"], self.pack, name
+            )
         return result
 
     def tick(self):
         if self.closed or self.main.isMinimized():
             return
-        now = time.monotonic()
+        now = time.perf_counter()
         if self.job and self.job.done():
             done, self.job = self.job, None
             try:
@@ -204,18 +197,12 @@ class Workspace:
                         self.panes[name].frame(*frame)
                 self.stamps.append(now)
             except Exception as exc:
-                if self.gpu is None:
-                    self.error(f"Unable to render the workspace. {exc}")
-                    return
-                self.pool.submit(self.gpu.close)
-                self.gpu = None
-                self.fallback = "OpenGL stopped"
-                self.dirty = True
-                print("Focus switched to CPU artwork.", exc, file=sys.stderr)
+                self.error(f"Unable to render the workspace. {exc}")
+                return
         if now < self.next_text and (self.job or now < self.next_art):
             return
         s = self.session
-        data = s.update(now)
+        data = s.update(time.monotonic())
         if list(self.places) != ["main", *s.wanted()]:
             self.arrange(self.area)
         if now >= self.next_text:
@@ -225,12 +212,27 @@ class Workspace:
         if self.job or (not self.dirty and (now < self.next_art or s.still or s.paused)):
             return
         values = parameters(data, self.places, s, native.stripe_visible(data))
+        if self.gpu:
+            for name in self.places:
+                art = self.panes[name].art
+                if art.problem or (art.isVisible() and not art.isValid()):
+                    self.fallback = "CPU (OpenGL unavailable)"
+                    print(self.fallback, art.problem, file=sys.stderr)
+                    self.gpu = False
+                    break
         self.accelerated = bool(self.gpu and values[0][0])
-        jobs = [(name, self.size(name, self.accelerated), p)
+        jobs = [(name, self.size(name), p)
                 for name, p in zip(self.panes, values) if name in self.places]
-        if not self.accelerated:
+        if self.accelerated:
+            for name, _, p in jobs:
+                art = self.panes[name].art
+                art.params = p
+                if art.isHidden():
+                    art.show()
+                art.update()
+        else:
             data = dict(data, pulses=tuple(s.pulses), routes=tuple(s.wanted()))
-        self.job = self.pool.submit(self.render, jobs, self.accelerated, data)
+            self.job = self.pool.submit(self.render, jobs, data)
         interval = 1 / (60 if self.accelerated else s.fps)
         self.next_art = max(now, self.next_art + interval) if not self.dirty else now + interval
         self.dirty = False
@@ -259,8 +261,9 @@ class Workspace:
         if self.terminal:
             self.terminal.stop()
         self.observer.pool.shutdown(wait=False, cancel_futures=True)
-        if self.gpu:
-            self.pool.submit(self.gpu.close)
+        for pane in self.panes.values():
+            if pane.art:
+                pane.art.release()
         self.pool.shutdown()
         QApplication.quit()
         return True
@@ -268,6 +271,7 @@ class Workspace:
 
 def main(argv):
     args = arguments(argv)
+    configure()
     app = QApplication([sys.argv[0]])
     app.setApplicationName("Agent Canvas Focus")
     app.setWindowIcon(QIcon(str(ICON)))
