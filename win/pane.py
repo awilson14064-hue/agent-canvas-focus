@@ -181,7 +181,7 @@ class Pane(QWidget):
 
     def mouseDoubleClickEvent(self, event):
         if self.grip(event.position()) == "move":
-            self.host.arrange(self.screen().availableGeometry())
+            self.host.arrange(self.host.bounds)
 
     def closeEvent(self, event):
         if self.name == "main":

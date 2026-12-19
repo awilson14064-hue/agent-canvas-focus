@@ -23,6 +23,7 @@ from pack import LocalPack
 from pane import Pane
 from preferences import Preferences, STYLES, config_file
 from terminal import Terminal, executable
+from workarea import constrain, workarea
 
 
 def arguments(argv):
@@ -73,7 +74,7 @@ class Observer:
 class Workspace:
     def __init__(self, args):
         self.args = args
-        self.area = QApplication.primaryScreen().availableGeometry()
+        self.area = self.bounds = workarea()
         native.geometry(self.area.getRect(), native.VIEWS)
         self.pack = LocalPack(args.pack) if args.pack else None
         if not args.watch:
@@ -124,11 +125,21 @@ class Workspace:
         self.timer.setTimerType(Qt.TimerType.PreciseTimer)
         self.timer.timeout.connect(self.tick)
         self.timer.start(4)
+        self.desktop = QTimer(self.main)
+        self.desktop.timeout.connect(self.check_bounds)
+        self.desktop.start(1200)
         self.tick()
 
+    def check_bounds(self):
+        bounds = workarea()
+        if bounds != self.bounds and bounds.width() >= 690 and bounds.height() >= 415:
+            was_full = self.area == self.bounds
+            self.bounds = bounds
+            self.arrange(bounds if was_full else self.area)
+
     def arrange(self, area):
-        self.area = area
-        self.places = native.geometry(area.getRect(), self.session.wanted())
+        self.area = constrain(area, self.bounds)
+        self.places = native.geometry(self.area.getRect(), self.session.wanted())
         for name, pane in self.panes.items():
             if name in self.places:
                 pane.setGeometry(*self.places[name])
@@ -254,6 +265,7 @@ class Workspace:
                 return False
         self.closed = True
         self.timer.stop()
+        self.desktop.stop()
         if self.studio:
             self.studio.close()
         for pane in self.panes.values():
