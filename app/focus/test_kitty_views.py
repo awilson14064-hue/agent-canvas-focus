@@ -37,6 +37,7 @@ class KittyViewTests(unittest.TestCase):
         self.windows = views.OwnedWindows()
 
     def test_exact_native_argv_with_only_mode_and_geometry(self):
+        runtime = Path(__file__).resolve().parents[2] / "runtime/bin/python"
         for mode in ("main", "activity", "progress"):
             with patch.dict(os.environ, {"DISPLAY": ":15", "PREEXISTING": "inherited"}):
                 proc = views.open_view(mode, RECT, env={"ONLY_IN_ENV": "sensitive-value"})
@@ -48,7 +49,7 @@ class KittyViewTests(unittest.TestCase):
             self.assertEqual(
                 argv[-5:],
                 [
-                    "/usr/bin/python3",
+                    str(runtime) if runtime.is_file() else "/usr/bin/python3",
                     "-B",
                     str(Path(__file__).resolve().with_name("native.py")),
                     "--pane",
@@ -74,6 +75,25 @@ class KittyViewTests(unittest.TestCase):
             self.assertEqual(kwargs["env"]["ONLY_IN_ENV"], "sensitive-value")
             self.assertTrue(kwargs["start_new_session"])
         views.WindowManager.assert_not_called()
+
+    def test_host_environment_for_kitty_and_bundled_python_for_panes(self):
+        wrapper = "/bundle with spaces/runtime/bin/python"
+        saved = {
+            "PATH": "/bundle/bin",
+            "PYTHONHOME": "/bundle/python",
+            "AGENT_CANVAS_SAVED_PATH": "1/bin:/usr/bin",
+            "AGENT_CANVAS_SAVED_PYTHONHOME": "0",
+        }
+        with patch.dict(os.environ, saved), patch.object(views, "python_command", return_value=wrapper):
+            views.open_view("activity", RECT, env={"CANVAS_VIEW_SOCKET": "/private/events.sock"})
+            self.assertEqual(os.environ["PYTHONHOME"], "/bundle/python")
+        (argv,) = self.popen.call_args.args
+        self.assertEqual(argv[-5], wrapper)
+        env = self.popen.call_args.kwargs["env"]
+        self.assertEqual(env["PATH"], "/bin:/usr/bin")
+        self.assertEqual(env["CANVAS_VIEW_SOCKET"], "/private/events.sock")
+        self.assertNotIn("PYTHONHOME", env)
+        self.assertNotIn("AGENT_CANVAS_SAVED_PATH", env)
 
     def test_modes_and_rectangles_are_checked_before_launch(self):
         for mode in ("demo", "main --help", "--pane", [], None):

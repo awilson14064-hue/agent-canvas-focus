@@ -15,6 +15,7 @@ gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, GdkPixbuf, Gtk, Pango
 
 from preferences import config_file
+from portable import host_env, python_command
 
 HERE = Path(__file__).resolve().parent
 ICON = HERE.parents[1] / "assets/branding/agent-canvas.png"
@@ -46,7 +47,9 @@ CSS = b"""
 
 
 def executable(name):
-    path = shutil.which(name) or shutil.which(name, path=str(Path.home() / ".local/bin"))
+    path = shutil.which(name, path=host_env().get("PATH", os.defpath)) or shutil.which(
+        name, path=str(Path.home() / ".local/bin")
+    )
     # Keep the CLI's public name even when it is a symlink to a versioned binary.
     return os.path.abspath(path) if path else None
 
@@ -265,7 +268,8 @@ class Chooser(Gtk.Window):
 
     def run_native(self, *args):
         pack = ["--pack", self.pack] if self.pack else []
-        os.execv(sys.executable, [sys.executable, "-B", str(HERE / "native.py"), *pack, *args])
+        python = python_command(sys.executable)
+        os.execv(python, [python, "-B", str(HERE / "native.py"), *pack, *args])
 
 
 def main():

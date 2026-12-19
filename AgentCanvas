@@ -1,0 +1,24 @@
+#!/bin/bash
+# Run in place. All files belonging to the portable runtime stay in this folder.
+set -euo pipefail
+root=$(dirname -- "$(readlink -f -- "$0")")
+notify() {
+    if [[ ! -t 1 && -n ${DISPLAY:-} ]] && command -v notify-send >/dev/null; then
+        notify-send -i "$root/assets/branding/agent-canvas.png" "Agent Canvas Focus" "$1" || true
+    fi
+}
+if [[ ! -e "$root/runtime" ]]; then
+    notify 'Preparing the app for first use. Downloading about 113 MB.'
+fi
+if ! "$root/portable/setup"; then
+    notify 'Setup failed. Run ./AgentCanvas --prepare in a terminal to see the error.'
+    exit 1
+fi
+if [[ ${1:-} == --prepare ]]; then
+    printf 'Ready. You can copy this whole folder to a compatible Linux computer.\n'
+    exit 0
+fi
+if [[ ${1:-} == --shortcuts ]]; then
+    exec "$root/runtime/bin/python" "$root/portable/shortcuts.py"
+fi
+exec "$root/scripts/agent-canvas-focus" "$@"

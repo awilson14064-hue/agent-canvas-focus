@@ -1,7 +1,11 @@
 #!/bin/bash
 set -eu
 here=$(dirname -- "$(readlink -f -- "$0")")
-if (( $# )); then
-    exec /usr/bin/python3 -B "$here/native.py" "$@"
+python=$(dirname -- "$(dirname -- "$here")")/runtime/bin/python
+if [[ ! -f "$python" ]]; then
+    python=/usr/bin/python3
 fi
-exec /usr/bin/python3 -B "$here/chooser.py"
+if (( $# )); then
+    exec "$python" -B "$here/native.py" "$@"
+fi
+exec "$python" -B "$here/chooser.py"

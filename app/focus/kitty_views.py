@@ -14,7 +14,6 @@ import os
 from pathlib import Path
 import re
 import shlex
-import shutil
 import stat
 import subprocess
 
@@ -23,9 +22,13 @@ from Xlib.error import ConnectionClosedError, DisplayError, XError
 from windows import WindowManager, WindowUnavailableError
 
 
-KITTY = Path.home() / ".local/kitty.app/bin/kitty"
-if not KITTY.is_file() and shutil.which("kitty"):
-    KITTY = Path(shutil.which("kitty"))
+if __package__:
+    from .portable import host_env, kitty_command, python_command
+else:
+    from portable import host_env, kitty_command, python_command
+
+
+KITTY = kitty_command()
 NATIVE = Path(__file__).resolve().with_name("native.py")
 WM_CLASS = "AgentCanvasViews"
 _TITLES = {"main": "Main", "activity": "Activity", "progress": "Progress"}
@@ -146,7 +149,7 @@ def open_view(mode, rect=None, *, env=None, layer=None):
             "background_tint=0.05",
         ):
             args.extend(("-o", option))
-    args.extend(("/usr/bin/python3", "-B", str(NATIVE), "--pane", mode))
+    args.extend((python_command(), "-B", str(NATIVE), "--pane", mode))
     return _launch(args, env, interactive=False)
 
 
@@ -222,7 +225,7 @@ def open_shell(program, rect=None, *, env=None, listen_path, image_path, binding
 
 
 def _launch(args, env, *, interactive):
-    child_env = os.environ.copy()
+    child_env = host_env()
     for name in ("KITTY_LISTEN_ON", "KITTY_PID", "KITTY_WINDOW_ID", "KITTY_PUBLIC_KEY"):
         child_env.pop(name, None)
     if env is not None:

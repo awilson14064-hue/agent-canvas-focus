@@ -25,3 +25,6 @@ sessions/
 build/
 dist/
 .DS_Store
+
+# Temporary files from the portable installer
+.setup-*/

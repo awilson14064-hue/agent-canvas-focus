@@ -1,0 +1,88 @@
+#!/bin/bash
+# Assemble a private, relocatable runtime, never install system packages.
+set -euo pipefail
+umask 022
+here=$(dirname -- "$(readlink -f -- "$0")")
+root=$(dirname -- "$here")
+if [[ $(uname -sm) != "Linux x86_64" || ! -x /lib64/ld-linux-x86-64.so.2 ]]; then
+    echo 'The portable build requires x86-64 Linux with glibc 2.36 or newer.' >&2
+    exit 1
+fi
+if ! read -r family version < <(getconf GNU_LIBC_VERSION) ||
+    [[ $family != glibc || ! $version =~ ^([0-9]+)\.([0-9]+) ]] ||
+    (( BASH_REMATCH[1] < 2 || (BASH_REMATCH[1] == 2 && BASH_REMATCH[2] < 36) )); then
+    echo 'The portable build needs glibc 2.36 or newer. Try the source installation.' >&2
+    exit 1
+fi
+if [[ $root == *:* || $root == *$'\n'* ]]; then
+    echo "Choose a folder without colons or line breaks." >&2
+    exit 1
+fi
+if [[ -e "$root/runtime" || -L "$root/runtime" ]]; then
+    if [[ -x "$root/runtime/bin/python" && -x "$root/runtime/bin/kitty" &&
+          -x "$root/runtime/usr/bin/python3.11" && -x "$root/runtime/kitty.app/bin/kitty" &&
+          -s "$root/runtime/usr/share/mime/mime.cache" &&
+          -s "$root/runtime/usr/share/glib-2.0/schemas/gschemas.compiled" ]]; then
+        exit 0
+    fi
+    echo 'Incomplete runtime. Extract the original archive into a fresh Linux folder and run ./AgentCanvas --prepare.' >&2
+    exit 1
+fi
+unset PYTHONPYCACHEPREFIX
+for name in tar xz sha256sum xargs tail; do
+    command -v "$name" >/dev/null || { echo "Missing Linux utility: $name" >&2; exit 1; }
+done
+stage=$(mktemp -d -- "$root/.setup-XXXXXXXX")
+trap 'rm -rf -- "$stage"' EXIT
+export CANVAS_DOWNLOADS="$stage/downloads"
+mkdir -p "$CANVAS_DOWNLOADS" "$stage/runtime/kitty.app" "$stage/runtime/bin"
+if [[ $# == 1 ]]; then
+    # Optional local input cache for rebuilding without the network.
+    for file in "$1"/*.deb "$1"/kitty.txz; do
+        if [[ -f $file ]]; then cp -- "$file" "$CANVAS_DOWNLOADS/"; fi
+    done
+fi
+echo 'Preparing Agent Canvas Focus. Downloading and verifying about 113 MB from Debian and Kitty.'
+xargs -n 4 -P 6 "$here/download" < "$here/runtime.lock"
+"$here/download" kitty f04b11775574d6aabfb529b7e734cc0a7d7d12c7df9fb8ec1843e45420e514ee 1 kitty
+echo 'Unpacking Python, graphics, fonts and the terminal…'
+cd "$stage/runtime"
+# The verified .deb files are ar archives. The recorded offset points at
+# the xz data member. No dpkg, sudo, maintainer scripts or package database.
+while read -r name digest offset path; do
+    tail -c "+$offset" "$CANVAS_DOWNLOADS/$name.deb" |
+        tar -xJf - --no-same-owner --exclude='./usr/share/man' --exclude='./usr/share/locale' \
+            --exclude='./usr/share/help' --exclude='./usr/share/doc/*/changelog*' \
+            --exclude='./usr/share/doc/*/NEWS*' --exclude='./usr/share/bug'
+done < "$here/runtime.lock"
+tar -xJf "$CANVAS_DOWNLOADS/kitty.txz" --no-same-owner -C kitty.app
+cp "$here/python" "$here/kitty" bin/
+cp "$here/fonts.conf" .
+chmod 755 bin/python bin/kitty
+# Debian's absolute system configuration symlink does not belong in this folder.
+rm -f usr/lib/python3.11/sitecustomize.py
+ln -s libsqlite3.so.0 kitty.app/lib/libsqlite3.so
+for lib in libX11-xcb.so.1 libxcb-xkb.so.1; do
+    if [[ ! -e kitty.app/lib/$lib ]]; then
+        ln -s "../../usr/lib/x86_64-linux-gnu/$lib" "kitty.app/lib/$lib"
+    fi
+done
+echo 'Setting up file formats and checking the runtime…'
+(
+    export LD_LIBRARY_PATH="$PWD/usr/lib/x86_64-linux-gnu:$PWD/lib/x86_64-linux-gnu"
+    export XDG_DATA_DIRS="$PWD/usr/share"
+    usr/bin/glib-compile-schemas usr/share/glib-2.0/schemas
+    usr/bin/update-mime-database usr/share/mime
+)
+bin/python -m compileall -q -s "$PWD" -p '/runtime' usr/lib/python3.11 usr/lib/python3/dist-packages
+bin/python - "$root" <<'PY'
+import gi, numpy, PIL, Xlib, sys
+gi.require_version("Gtk", "3.0")
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import Gtk, GdkPixbuf
+GdkPixbuf.Pixbuf.new_from_file(sys.argv[1] + "/assets/branding/agent-canvas.png")
+PY
+bin/kitty --version
+cd "$root"
+mv -T -- "$stage/runtime" "$root/runtime"
+echo 'Agent Canvas Focus is ready.'

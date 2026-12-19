@@ -2,19 +2,42 @@
 
 Agent Canvas Focus shows one agent conversation from several angles. When you start Codex or Claude Code, the left window is the real CLI. Activity on the right draws the latest action and explains what that kind of tool does. Below it, Inside breaks that action into pictures. Side windows never submit a prompt or start a second agent.
 
-## Start
+![Guided replay showing a file read in the timeline, the Learn illustration and the three steps in Inside](docs/guided-replay.png)
 
-On a Linux desktop with an X11 or Xwayland session, run the following command from this directory.
+## Quick start on Linux
+
+[Download Agent Canvas Focus for Linux x86-64](https://github.com/awilson14064-hue/agent-canvas-focus/releases/latest/download/Agent-Canvas-Focus-linux-x86_64.tar.gz). Open a terminal in the download folder and run these commands.
 
 ```sh
-./scripts/agent-canvas-focus
+tar -xzf Agent-Canvas-Focus-linux-x86_64.tar.gz
+cd Agent-Canvas-Focus
+./AgentCanvas
 ```
+
+On first launch, Focus downloads and verifies about 113 MB from Debian and Kitty. Everything needed for the app goes into the local `runtime/` folder. No administrator access or separate Python or Kitty installation is required. Run `./AgentCanvas` again to reopen the app.
+
+Use an x86-64 Linux desktop with glibc 2.36 or newer, X11 or Xwayland, a working graphics driver and at least 690 × 415 pixels of usable screen area. Allow 650 MB free during setup. The launcher uses Bash and common Linux utilities including GNU coreutils and getconf. First setup also uses GNU tar, xz, xargs and either curl or GNU wget. Extract to a writable Linux filesystem that allows executable files and symbolic links.
+
+**Try the artwork first.** Run `./AgentCanvas --watch --demo --hold` to watch a guided replay. Click a step on the left to explore it on the right. Press **G** to change the border and **W** to change the veRn animation. The replay works offline after setup.
+
+**Prefer a click?** Put the folder where you plan to keep it and run `./AgentCanvas --shortcuts`. This adds an Applications menu entry and a shortcut on desktops with a Desktop folder. If prompted, choose **Allow Launching**. Existing shortcuts are left alone.
+
+**Take it to another computer.** Run `./AgentCanvas --prepare` once while online. Copy the whole prepared folder, including `runtime/`, to a compatible machine. Use an archive to preserve permissions and links when transferring on a USB drive. [Portable runtime notes](portable/README.md) cover offline transfer, verification and troubleshooting.
+
+## Follow a live conversation
+
+Install and sign in to Codex or Claude Code on the target computer. Focus looks on `PATH` and in `~/.local/bin`. The download includes no accounts, credentials or chat histories.
 
 Choose a project folder and click **Start Codex** or **Start Claude Code**. Type in the terminal on the left. It is a new interactive session. Input and any voice features belong to the CLI. Focus does not connect a microphone or relay another chat. The launcher keeps Activity and Progress beside the CLI by default. Clear that checkbox to use your saved layout.
 
 **Read-only timeline · Artwork** lets you follow an explicit Codex session ID, a Claude Code transcript or a running Agent Canvas director that already has an active binding. You can also load a local artwork pack. The guided replay works without an account.
 
-The launcher uses system Python 3.11 or newer, PyGObject with GTK 3, NumPy, Pillow, python-xlib, DejaVu Sans Mono and a recent Kitty with custom remote control policies and background images. On Debian-style systems the Python packages are available as python3-gi, gir1.2-gtk-3.0, python3-numpy, python3-pil and python3-xlib. Install Kitty under `~/.local/kitty.app` or on PATH. Install the CLIs you want to run on PATH or under `~/.local/bin`. Replay and existing-session observation do not require starting a CLI. A usable area of at least 690 × 415 pixels is required.
+<details>
+<summary>Use system packages instead of downloading the portable runtime</summary>
+
+In a fresh source checkout without a `runtime/` folder, run `./scripts/agent-canvas-focus`. This path uses `/usr/bin/python3` (3.11 or newer), PyGObject with GTK 3, NumPy, Pillow, python-xlib, DejaVu Sans Mono and a recent Kitty with custom remote control policies and background images. On Debian-style systems the Python packages are available as python3-gi, gir1.2-gtk-3.0, python3-numpy, python3-pil and python3-xlib. Install Kitty under `~/.local/kitty.app` or on PATH.
+
+</details>
 
 ## Follow a fast task
 
@@ -127,7 +150,7 @@ def render(put, snap, w, h, phase):
         put(x, y, "●" if seq == selected else "○", "accent")
 ```
 
-In `panels.py`, add `dots` to both local import forms alongside `step_map`. Add `"Dots": (dots.render, dots.hits),` to `PANELS`. Use `None` instead of a hit function for a read-only panel. Restart Focus, run a replay and use Tab in the bottom pane to find the new view. If you are using the development export script, add the module and tests to its explicit file list.
+In `panels.py`, add `dots` to both local import forms alongside `step_map`. Add `"Dots": (dots.render, dots.hits),` to `PANELS`. Use `None` instead of a hit function for a read-only panel. Restart Focus, run a replay and use Tab in the bottom pane to find the new view.
 
 The drawing area starts at column and row zero. The available color roles are `accent`, `ink`, `dim`, `peer`, `success` and `warn`. Keep text within the supplied width and height. Phase is a display clock, never evidence that work has progressed. Use the provided snapshot for event data. It has up to 32 frames, a selected review or held lesson when present, a connection status and a demo flag. It omits commentary, paths, prompts, command arguments and raw output. A hit must refer to a recorded event. Source modules run as normal Python code, so review them before adding them. Artwork packs load images only.
 
@@ -135,9 +158,15 @@ To extend the visual vocabulary, start with the fixed labels and examples in `na
 
 ## Offline checks
 
+Use `./runtime/bin/python` in place of `python3` to test with the prepared runtime.
+
 ```sh
 python3 -B -m unittest discover -s app/focus -p 'test_*.py'
 python3 -B -m unittest discover -s tests -p 'test_*.py'
 ```
 
 The unit tests use synthetic events and do not open a live workspace. Actual placement, focus, animation and display scaling depend on the desktop environment. This build targets Linux.
+
+## License
+
+The original code and built-in artwork are available under the [MIT license](LICENSE). [Attribution and third-party software](NOTICE.md) lists what is downloaded separately.

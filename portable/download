@@ -1,0 +1,29 @@
+#!/bin/bash
+# Fetch one locked upstream payload without executing any package scripts.
+set -euo pipefail
+name=$1 digest=$2 path=$4
+file="$CANVAS_DOWNLOADS/$name.deb"
+if [[ $name == kitty ]]; then file="$CANVAS_DOWNLOADS/kitty.txz"; fi
+matches() {
+    [[ -f $1 && $(sha256sum < "$1") == "$digest  -" ]]
+}
+if matches "$file"; then exit 0; fi
+get() {
+    if command -v curl >/dev/null; then
+        curl -q --proto '=https' --proto-redir '=https' --fail --location --silent --show-error --retry 2 --connect-timeout 15 --max-time 240 --output "$file.tmp" "$1"
+    elif command -v wget >/dev/null; then
+        wget --no-config --no-hsts --https-only --quiet --tries=3 --timeout=45 --output-document="$file.tmp" "$1"
+    else
+        echo "Downloading $name requires curl or GNU wget." >&2
+        exit 1
+    fi
+    matches "$file.tmp"
+}
+if [[ $name == kitty ]]; then
+    get "https://github.com/kovidgoyal/kitty/releases/download/v0.50.0/kitty-0.50.0-x86_64.txz" || { echo 'The Kitty download failed verification.' >&2; exit 1; }
+else
+    get "https://deb.debian.org/debian/$path" ||
+    get "https://snapshot.debian.org/archive/debian/20260712T000000Z/$path" ||
+    { echo "Could not fetch and verify $name" >&2; exit 1; }
+fi
+mv -f -- "$file.tmp" "$file"

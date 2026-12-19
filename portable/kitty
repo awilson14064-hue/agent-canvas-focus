@@ -1,0 +1,10 @@
+#!/bin/bash
+set -eu
+base=$(dirname -- "$(dirname -- "$(readlink -f -- "$0")")")
+# Kitty gets its own font and keyboard paths. Its shell keeps the host settings.
+restore=()
+for key in FONTCONFIG_FILE XKB_CONFIG_ROOT XLOCALEDIR; do
+    if [[ -v $key ]]; then restore+=(-o "env=$key=${!key}"); else restore+=(-o "env=$key"); fi
+done
+export XLOCALEDIR="$base/usr/share/X11/locale" FONTCONFIG_FILE="$base/fonts.conf" XKB_CONFIG_ROOT="$base/usr/share/X11/xkb"
+exec "$base/kitty.app/bin/kitty" "${restore[@]}" -o update_check_interval=0 "$@"

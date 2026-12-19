@@ -27,7 +27,12 @@ class AutoTests(unittest.TestCase):
         run = self.enterContext(patch.object(auto.subprocess, "run"))
         run.return_value.stdout = b"Options:\n    --no-daemon\n   Run without the shared server"
         opts = ["/bin/codex", "resume", MAIN]
-        local = auto.local_program(opts)
+        saved = {"PYTHONPATH": "/bundle", "AGENT_CANVAS_SAVED_PYTHONPATH": "1/host"}
+        with patch.dict(os.environ, saved):
+            local = auto.local_program(opts)
+            self.assertEqual(os.environ["PYTHONPATH"], "/bundle")
+        self.assertEqual(run.call_args.kwargs["env"]["PYTHONPATH"], "/host")
+        self.assertNotIn("AGENT_CANVAS_SAVED_PYTHONPATH", run.call_args.kwargs["env"])
         self.assertEqual(local, [opts[0], "--no-daemon", "resume", MAIN])
         self.assertEqual(auto._explicit(local), MAIN)
         run.assert_called_once()

@@ -26,6 +26,7 @@ from layout import layout, interpolate_rect
 from preferences import LIGHTS, STYLES, OPTIONS, DEFAULT, COMMON, Preferences, config_file
 from surface import clock_state, draw, paint, click
 from lesson_stream import LessonStream
+from portable import python_command
 
 VIEWS = ("activity", "progress")
 SHORTCUTS = "gnodmflbhe123swyukjz"
@@ -669,10 +670,11 @@ def serve(args, folder, server):
     for src, dst in [("background_kitten.py", "background.py"), ("kitty_auth.py", "auth.py")]:
         shutil.copyfile(HERE / src, folder / dst)
     shutil.copyfile(HERE / "key.py", folder / "key.py")
+    key_python = python_command()
     keys = {
-        f"ctrl+shift+{k}": ["/usr/bin/python3", "-B", str(folder / "key.py"), k] for k in SHORTCUTS
+        f"ctrl+shift+{k}": [key_python, "-B", str(folder / "key.py"), k] for k in SHORTCUTS
     }
-    keys["ctrl+shift+space"] = ["/usr/bin/python3", "-B", str(folder / "key.py"), "pause"]
+    keys["ctrl+shift+space"] = [key_python, "-B", str(folder / "key.py"), "pause"]
     names = session.wanted()
     if area[2] < 690 or area[3] < 415:
         raise RuntimeError("Agent Canvas needs at least 690 by 415 pixels")
@@ -747,7 +749,7 @@ def serve(args, folder, server):
                         controls.wait(timeout=2)
                     controls = subprocess.Popen(
                         [
-                            sys.executable,
+                            python_command(sys.executable),
                             "-B",
                             str(HERE / "controls.py"),
                             str(socket_path),

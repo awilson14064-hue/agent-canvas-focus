@@ -17,10 +17,12 @@ if __package__:
     from .companion import Timeline
     from .source import CodexSource
     from .claude_source import ClaudeSource
+    from .portable import host_env
 else:
     from companion import Timeline
     from source import CodexSource
     from claude_source import ClaudeSource
+    from portable import host_env
 from agent_activity import process_started
 from public_feed import UUID
 
@@ -42,6 +44,7 @@ def local_program(program):
     try:
         help_text = subprocess.run(
             [program[0], "--help"],
+            env=host_env(),
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
