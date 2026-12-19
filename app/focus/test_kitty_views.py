@@ -8,7 +8,9 @@ import tempfile
 import unittest
 from unittest.mock import Mock, call, patch
 
-if __package__:
+if os.name == "nt":
+    views = None
+elif __package__:
     from . import kitty_views as views
 else:
     import kitty_views as views
@@ -17,6 +19,7 @@ else:
 RECT = (32, 48, 900, 720)
 
 
+@unittest.skipIf(os.name == "nt", "Kitty and X11 host")
 class KittyViewTests(unittest.TestCase):
     def setUp(self):
         self.enterContext(patch.object(views.sys,"platform","linux"))

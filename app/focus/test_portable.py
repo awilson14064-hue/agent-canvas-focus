@@ -90,6 +90,7 @@ class RuntimeTests(unittest.TestCase):
             (bundled / "kitty").touch()
             self.assertEqual(portable.kitty_command(), bundled / "kitty")
 
+    @unittest.skipIf(os.name == "nt", "Linux shell launcher")
     def test_launch_preserves_spaces_and_arguments_without_starting_app(self):
         with tempfile.TemporaryDirectory(prefix="portable path ") as work:
             root = Path(work).resolve()
