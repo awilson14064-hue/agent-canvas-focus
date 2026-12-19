@@ -1,7 +1,11 @@
 #!/bin/bash
 set -eu
 here=$(dirname -- "$(readlink -f -- "$0")")
-python=$(dirname -- "$(dirname -- "$here")")/runtime/bin/python
+root=$(dirname -- "$(dirname -- "$here")")
+python=$root/runtime/bin/python
+if [[ ! -f "$python" && -x "$root/.venv/bin/python" ]]; then
+    python=$root/.venv/bin/python
+fi
 if [[ ! -f "$python" ]]; then
     python=/usr/bin/python3
 fi

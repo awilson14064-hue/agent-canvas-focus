@@ -928,6 +928,12 @@ def serve(args, folder, server):
         # cannot force other windows to wait or miss a complete frame slot.
         with ExitStack() as stack:
             notify, wake = (stack.enter_context(sock) for sock in socket.socketpair())
+            gl = None
+            if sys.platform.startswith("linux"):
+                import linux_gl
+                import mac_rails
+
+                gl = linux_gl.start(stack)
             pool = stack.enter_context(ThreadPoolExecutor(max_workers=3))
             senders = stack.enter_context(ThreadPoolExecutor(max_workers=3))
 
@@ -1043,8 +1049,22 @@ def serve(args, folder, server):
                                 )
                                 failed.discard(name)
                         except Exception as exc:
+                            if gl and isinstance(exc, linux_gl.RenderError):
+                                print("OpenGL stopped, using CPU artwork:", exc, file=sys.stderr)
+                                gl = None
+                                last_frame.clear()
+                                continue
                             if name not in processes or main.poll() is not None:
                                 continue
+                            if sys.platform.startswith("linux") and isinstance(exc, ConnectionError):
+                                # Kitty can close its control socket just before
+                                # its process exits. Keep real disconnects visible.
+                                try:
+                                    processes[name].wait(timeout=0.1)
+                                except subprocess.TimeoutExpired:
+                                    pass
+                                else:
+                                    continue
                             if (
                                 isinstance(exc, ConnectionError)
                                 and not (location / "kitty.sock").exists()
@@ -1118,7 +1138,8 @@ def serve(args, folder, server):
                     and data["edge"] == "Smooth"
                     and data["background"] != "Pack"
                 )
-                interval = 1 / session.fps
+                use_gl = gl and data["edge"] == "Smooth" and data["background"] != "Pack"
+                interval = 1 / (60 if use_gl else session.fps)
                 if accelerated:
                     # Both center and border are now native. Only clear a previous
                     # CPU background once when switching back from fallback.
@@ -1148,6 +1169,8 @@ def serve(args, folder, server):
                         macPlayback=sys.platform == "darwin" and not accelerated,
                         gpuRails=accelerated,
                     )
+                    if use_gl:
+                        uniforms = mac_rails.parameters(data, places, session, stripe_visible(data))
                 while pending:
                     name = pending.pop(0)
                     place = places[name]
@@ -1187,6 +1210,7 @@ def serve(args, folder, server):
                         n
                         for n in pending
                         if side
+                        and not use_gl
                         and not distinct
                         and not phi_active(data)
                         and frame_rect(places[n], True)[2:]
@@ -1194,15 +1218,23 @@ def serve(args, folder, server):
                     ]
                     for n in twins:
                         pending.remove(n)
-                    prepared = pool.submit(
-                        prepare_pixels,
-                        frame_rect(place, side),
-                        data,
-                        (0.5,) if side else targets,
-                        phase,
-                        pack,
-                        name,
-                    )
+                    if use_gl:
+                        renderer_pool, renderer = gl
+                        pane_uniforms = uniforms[("main", *VIEWS).index(name)]
+                        params = linux_gl.timed_parameters(
+                            pane_uniforms, linux_gl.frame_size(place), present_at - data["sampleTime"]
+                        )
+                        prepared = renderer_pool.submit(renderer.render, params)
+                    else:
+                        prepared = pool.submit(
+                            prepare_pixels,
+                            frame_rect(place, side),
+                            data,
+                            (0.5,) if side else targets,
+                            phase,
+                            pack,
+                            name,
+                        )
                     for pane_name in (name, *twins):
                         future = senders.submit(
                             present, layers[pane_name], prepared, present_at
@@ -1257,6 +1289,7 @@ def serve(args, folder, server):
                             result = session.update(current)
                             if sender == "main":
                                 result["metal"] = accelerated
+                                result["openGL"] = bool(use_gl)
                                 result["performance"] = (
                                     (
                                         mac_rails.performance(folder)

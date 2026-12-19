@@ -153,7 +153,7 @@ class Panel(Gtk.Window):
         advanced.add(self.slider("Speed", "speed"))
         advanced.add(self.slider("Glow", "strength"))
         advanced.add(Gtk.Separator())
-        advanced.add(self.setting("Frame limit", "fps", ["24 fps", "15 fps", "30 fps"]))
+        advanced.add(self.setting("CPU frame limit", "fps", ["24 fps", "15 fps", "30 fps"]))
         self.performance = label("", "caption")
         advanced.add(self.performance)
         advanced.add(self.setting("Auto fold", "delay", ["12s", "4s", "30s", "Never"]))
