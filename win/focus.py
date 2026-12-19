@@ -1,4 +1,4 @@
-"""Windows host for the shared Agent Canvas Focus controller."""
+"""Agent Canvas for Windows."""
 
 import argparse
 import sys
@@ -10,12 +10,14 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication, QMessageBox
+from win32com.shell import shell
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "app/focus"))
 import native
+from branding import APP_ID, APP_NAME, ICON
 from companion import Timeline, open_source
-from dialogs import ICON, QUALITIES, Chooser, Studio
+from dialogs import QUALITIES, Chooser, Studio
 from graphics import configure
 from live import Live
 from mac_rails import parameters
@@ -266,7 +268,7 @@ class Workspace:
 
     def error(self, message):
         self.timer.stop()
-        QMessageBox.critical(self.main, "Agent Canvas Focus", message)
+        QMessageBox.critical(self.main, APP_NAME, message)
         self.finish(force=True)
 
     def finish(self, force=False):
@@ -302,9 +304,10 @@ class Workspace:
 
 def main(argv):
     args = arguments(argv)
+    shell.SetCurrentProcessExplicitAppUserModelID(APP_ID)
     configure()
     app = QApplication([sys.argv[0]])
-    app.setApplicationName("Agent Canvas Focus")
+    app.setApplicationName(APP_NAME)
     app.setWindowIcon(QIcon(str(ICON)))
     app.setQuitOnLastWindowClosed(False)
     if not argv:
@@ -314,7 +317,7 @@ def main(argv):
     try:
         workspace = Workspace(args)
     except (OSError, ValueError, RuntimeError) as exc:
-        QMessageBox.critical(None, "Agent Canvas Focus", str(exc))
+        QMessageBox.critical(None, APP_NAME, str(exc))
         return 1
     app.aboutToQuit.connect(lambda: workspace.finish(force=True))
     return app.exec()

@@ -12,13 +12,51 @@ if os.name != "nt":
     raise unittest.SkipTest("Windows host tests")
 
 import psutil
+import pythoncom
+from branding import APP_ID, APP_NAME, DESCRIPTION, ICON
 from focus import arguments
+from install import build, shortcut
 from live import Live, _writers, indexed_root
 from PySide6.QtCore import QRect
+from PySide6.QtGui import QImageReader
+from win32com.propsys import propsys, pscon
+from win32com.shell import shell
 from workarea import constrain, inset_taskbar
 
 FIRST = "11111111-1111-1111-1111-111111111111"
 SECOND = "22222222-2222-2222-2222-222222222222"
+
+
+class LauncherTests(unittest.TestCase):
+    def test_icon_has_small_and_high_dpi_frames(self):
+        reader = QImageReader(str(ICON))
+        sizes = set()
+        while reader.canRead():
+            frame = reader.read()
+            self.assertFalse(frame.isNull())
+            self.assertEqual(frame.width(), frame.height())
+            sizes.add(frame.width())
+            if not reader.jumpToNextImage():
+                break
+        self.assertTrue({16, 20, 24, 32, 48, 64, 80, 256} <= sizes, sizes)
+
+    def test_install_twice_preserves_launch_identity(self):
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="Canvas test ")))
+        exe = build(folder)
+        path = folder / f"{APP_NAME}.lnk"
+        shortcut(path, exe)
+        shortcut(path, exe)
+        with self.assertRaises(FileExistsError):
+            shortcut(path, folder / "other.exe")
+        link = pythoncom.CoCreateInstance(
+            shell.CLSID_ShellLink, None, pythoncom.CLSCTX_INPROC_SERVER, shell.IID_IShellLink
+        )
+        link.QueryInterface(pythoncom.IID_IPersistFile).Load(str(path))
+        self.assertEqual(Path(link.GetPath(shell.SLGP_RAWPATH)[0]), exe)
+        self.assertEqual(link.GetIconLocation(), (str(exe), 0))
+        self.assertEqual(link.GetDescription(), DESCRIPTION)
+        store = link.QueryInterface(propsys.IID_IPropertyStore)
+        self.assertEqual(store.GetValue(pscon.PKEY_AppUserModel_ID).GetValue(), APP_ID)
 
 
 class WorkAreaTests(unittest.TestCase):

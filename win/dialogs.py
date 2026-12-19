@@ -5,26 +5,28 @@ import os
 import tempfile
 from pathlib import Path
 
+from branding import APP_NAME, DESCRIPTION, ICON
 from pack import LocalPack
 from preferences import COMMON, OPTIONS, config_file
-from PySide6.QtCore import Qt, QTimer, QUrl
-from PySide6.QtGui import QDesktopServices, QPixmap
+from PySide6.QtCore import QSize, Qt, QTimer, QUrl
+from PySide6.QtGui import QDesktopServices, QIcon
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDialog,
     QFileDialog,
     QGridLayout,
+    QHBoxLayout,
     QLabel,
     QLineEdit,
     QMessageBox,
     QPushButton,
+    QVBoxLayout,
 )
 from terminal import executable
 
 from public_feed import UUID
 
-ICON = Path(__file__).resolve().parents[1] / "assets/branding/agent-canvas.png"
 DARK = """
 QDialog {background:#0b121f; color:#e3edf9; font: 14px 'Segoe UI'}
 QLabel, QCheckBox {color:#dce7f6; font:14px 'Segoe UI'}
@@ -65,7 +67,7 @@ class Form(QDialog):
 
 class Chooser(Form):
     def __init__(self, args):
-        super().__init__("Agent Canvas Focus")
+        super().__init__(APP_NAME)
         self.args = args
         self.setMinimumWidth(548)
         self.remember = config_file().with_name("last-project.json")
@@ -77,19 +79,24 @@ class Chooser(Form):
                     self.project = saved
             except (OSError, KeyError, TypeError, ValueError):
                 pass
+        header = QHBoxLayout()
         icon = QLabel()
-        icon.setPixmap(
-            QPixmap(str(ICON)).scaledToWidth(58, Qt.TransformationMode.SmoothTransformation)
-        )
-        self.grid.addWidget(icon, 0, 0, 2, 1)
-        title = QLabel("Agent Canvas Focus")
-        title.setStyleSheet("font: 600 24px 'Segoe UI'")
-        self.grid.addWidget(title, 0, 1, 1, 3)
-        self.grid.addWidget(QLabel("Follow one CLI in Activity and Inside."), 1, 1, 1, 3)
+        icon.setPixmap(QIcon(str(ICON)).pixmap(QSize(64, 64), self.devicePixelRatioF()))
+        header.addWidget(icon)
+        copy = QVBoxLayout()
+        copy.setSpacing(2)
+        title = QLabel(APP_NAME)
+        title.setStyleSheet("color:#f2f6ff; font:600 26px 'Segoe UI'")
+        copy.addWidget(title)
+        subtitle = QLabel(DESCRIPTION)
+        subtitle.setStyleSheet("color:#b5c8e1; font:15px 'Segoe UI'")
+        copy.addWidget(subtitle)
+        header.addLayout(copy, 1)
+        self.grid.addLayout(header, 0, 0, 2, 4)
         self.heading("PROJECT FOLDER", 2)
         self.folder = self.button("", self.pick_folder, 3, 0, 4)
         self.show_folder()
-        self.pin = QCheckBox("Keep both views beside the CLI")
+        self.pin = QCheckBox("Keep both views beside the terminal")
         self.pin.setChecked(True)
         self.grid.addWidget(self.pin, 4, 0, 1, 4)
         self.updates = QCheckBox("Include filtered public updates from Codex")
@@ -130,7 +137,7 @@ class Chooser(Form):
             0,
             2,
         )
-        self.grid.addWidget(QLabel("Voice input belongs to the CLI."), 13, 2, 1, 2)
+        self.grid.addWidget(QLabel("Your agent handles voice input."), 13, 2, 1, 2)
         for i in (1, 2, 3):
             self.grid.setColumnStretch(i, 1 if i != 1 else 2)
 
@@ -153,7 +160,7 @@ class Chooser(Form):
                     json.dump({"folder": path}, out)
                 os.replace(out.name, self.remember)
             except OSError:
-                QMessageBox.warning(self, "Focus", "Using this project for this run only.")
+                QMessageBox.warning(self, APP_NAME, "Using this project for this run only.")
 
     def pick_pack(self):
         path = None
@@ -166,7 +173,7 @@ class Chooser(Form):
             try:
                 LocalPack(path)
             except (ValueError, OSError) as exc:
-                QMessageBox.warning(self, "Focus", str(exc))
+                QMessageBox.warning(self, APP_NAME, str(exc))
                 return
         self.args.pack = path
         self.pack.setText("Remove pack" if path else "Local artwork pack…")
@@ -174,7 +181,7 @@ class Chooser(Form):
     def follow(self):
         ident = self.ident.text().strip().lower()
         if not UUID.fullmatch(ident):
-            QMessageBox.warning(self, "Focus", "Enter the Codex session ID from /status.")
+            QMessageBox.warning(self, APP_NAME, "Enter the Codex session ID from /status.")
             return
         self.args.codex = ident
         self.launch()
@@ -187,7 +194,7 @@ class Chooser(Form):
 
     def launch(self, program=None, demo=False):
         if program and not self.project.is_dir():
-            QMessageBox.warning(self, "Focus", "Choose an existing project folder.")
+            QMessageBox.warning(self, APP_NAME, "Choose an existing project folder.")
             return
         args = self.args
         args.program = [program] if program else None
@@ -231,7 +238,7 @@ FIELDS = [
 class Studio(Form):
     def __init__(self, host, mode):
         title = "Live Studio" if mode == "studio" else "Settings"
-        super().__init__("Agent Canvas Focus  ·  " + title, host.main)
+        super().__init__(APP_NAME + "  ·  " + title, host.main)
         self.host = host
         self.controls = {}
         for i, group in enumerate(FIELDS):

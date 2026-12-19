@@ -2,6 +2,7 @@
 
 import re
 
+from branding import APP_NAME
 from graphics import Artwork
 from native import SHORTCUTS
 from panels import PanelView
@@ -12,7 +13,11 @@ from surface import click, draw
 
 COLOR = re.compile(r"\x1b\[38;2;(\d+);(\d+);(\d+)m")
 RUN = re.compile(r"[!-~]+|[^\x20-\x7e]")
-LABELS = {"main": "Focus", "activity": "Activity", "progress": "Inside"}
+LABELS = {
+    "main": APP_NAME,
+    "activity": APP_NAME + "  ·  Activity",
+    "progress": APP_NAME + "  ·  Inside",
+}
 
 
 class TextLayer(QWidget):
@@ -27,7 +32,7 @@ class TextLayer(QWidget):
 class Pane(QWidget):
     def __init__(self, workspace, name, parent=None):
         super().__init__(parent, Qt.WindowType.Window | Qt.WindowType.FramelessWindowHint)
-        self.setWindowTitle("Agent Canvas  ·  " + LABELS[name])
+        self.setWindowTitle(LABELS[name])
         self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, parent is not None)
         self.setMouseTracking(True)
