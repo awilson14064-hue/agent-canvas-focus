@@ -3,6 +3,7 @@
 import os
 from pathlib import Path
 import shutil
+import sys
 
 
 _BIN = Path(__file__).resolve().parents[2] / "runtime" / "bin"
@@ -40,11 +41,24 @@ def host_env():
 
 def python_command(fallback="/usr/bin/python3"):
     """The wrapper must run again when Kitty opens a Python pane or hotkey."""
+    if sys.platform == "darwin":
+        return sys.executable
     path = _BIN / "python"
     return str(path) if path.is_file() else fallback
 
 
 def kitty_command():
+    if sys.platform == "darwin":
+        private = (
+            Path.home()
+            / "Library/Application Support/Agent Canvas Focus/Terminal.noindex/Agent Canvas Focus.app/Contents/MacOS/kitty"
+        )
+        if private.is_file():
+            return private
+        for base in (Path.home() / "Applications", Path("/Applications")):
+            kitty = base / "kitty.app/Contents/MacOS/kitty"
+            if kitty.is_file():
+                return kitty
     path = _BIN / "kitty"
     if path.is_file():
         return path

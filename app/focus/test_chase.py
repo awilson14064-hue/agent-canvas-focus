@@ -8,8 +8,10 @@ from PIL import Image
 
 if __package__:
     from . import chase
+    from .preferences import STYLES
 else:
     import chase
+    from preferences import STYLES
 
 
 class ChaseTests(unittest.TestCase):
@@ -81,13 +83,13 @@ class ChaseTests(unittest.TestCase):
 
     def test_styles_and_modes_are_distinct_and_stay_out_of_the_reading_area(self):
         looks = set()
-        for style in ("relay", "orbit", "thread"):
-            for mode in ("Circuit", "Comet", "Ripple"):
+        for style in STYLES:
+            for mode in chase.MODES[1:]:
                 image = self.render(0.61, mode=mode, style=style)
                 self.assertIsNone(image.crop((32, 32, 448, 288)).getbbox())
                 self.assertIsNotNone(image.getbbox())
                 looks.add(image.tobytes())
-        self.assertEqual(len(looks), 9)
+        self.assertEqual(len(looks), len(STYLES) * (len(chase.MODES) - 1))
 
     def test_full_and_solo_cycles_keep_the_incoming_tail_at_phase_zero(self):
         for routes, targets in (((), ()), (("activity", "progress"), (0.25, 0.75))):

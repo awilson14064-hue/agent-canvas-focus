@@ -17,6 +17,11 @@ MAX_TAIL=2*1024*1024
 
 def process_started(pid):
     import os
+    import sys
+    if sys.platform=='darwin':
+        import psutil
+        try:return psutil.Process(pid).create_time()
+        except psutil.Error as exc:raise ValueError('Process unavailable') from exc
     fields=Path(f'/proc/{pid}/stat').read_text().rsplit(')',1)[1].split()
     ticks=int(fields[19])/os.sysconf('SC_CLK_TCK')
     uptime=float(Path('/proc/uptime').read_text().split()[0])

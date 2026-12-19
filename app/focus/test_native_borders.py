@@ -90,7 +90,7 @@ class TerminalArtTests(unittest.TestCase):
                 self.assertNotEqual(first, later)
                 self.assertEqual([cell[:2] for cell in first], [cell[:2] for cell in later])
                 self.assertEqual(first, tuple(draw(*args, 0.17)))
-            self.assertEqual(len(stills), 3)
+            self.assertEqual(len(stills), len(STYLES))
 
     def test_pulses_advance_toward_outlets(self):
         for style in STYLES:

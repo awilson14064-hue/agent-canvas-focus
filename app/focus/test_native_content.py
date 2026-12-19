@@ -5,11 +5,12 @@ from unicodedata import category, east_asian_width
 
 if __package__:
     from .native_content import content, details_hits
+    from .preferences import STYLES
 else:
     from native_content import content, details_hits
+    from preferences import STYLES
 
 
-STYLES = ("relay", "orbit", "thread")
 VIEWS = ("main", "activity", "progress")
 ROLES = {"ink", "dim", "accent", "peer", "warn", "success"}
 
@@ -102,7 +103,7 @@ class NativeContentTests(unittest.TestCase):
             variants.add(picture(0))
             self.assertNotEqual(picture(0), picture(1))
             self.assertEqual(picture(0, True), picture(1, True))
-        self.assertEqual(len(variants), 3)
+        self.assertEqual(len(variants), len(STYLES))
         glyphs = set()
         for state in ("working", "waiting", "attention", "unknown", "complete"):
             snap["frames"] = [frame("update", 5, state)]

@@ -20,8 +20,8 @@ DETAILS = (
     "Fine",
     "Fine Sharp",
 )
-STYLES = ("relay", "orbit", "thread")
-LIGHTS = {"relay": "Circuit", "orbit": "Comet", "thread": "Ripple"}
+STYLES = ("relay", "orbit", "thread", "phi")
+LIGHTS = {"relay": "Circuit", "orbit": "Comet", "thread": "Ripple", "phi": "Comet"}
 LAYOUTS = ("Auto", "Keep open", "Focus")
 OPTIONS = {
     "background": ("Flow", "Still", "Plain", "Pack"),

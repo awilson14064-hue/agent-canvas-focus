@@ -19,6 +19,7 @@ RECT = (32, 48, 900, 720)
 
 class KittyViewTests(unittest.TestCase):
     def setUp(self):
+        self.enterContext(patch.object(views.sys,"platform","linux"))
         for name in ("_children", "WindowManager"):
             mock = patch.object(views, name, {} if name == "_children" else Mock())
             mock.start()
@@ -155,6 +156,20 @@ class KittyViewTests(unittest.TestCase):
             shlex.split(binding), ["map=ctrl+shift+g", "launch", "--type=background", *command]
         )
         self.assertTrue(self.windows.place(result, RECT))
+
+    def test_metal_uses_existing_solid_terminal_background(self):
+        options = self.shell_fixture()
+        folder = options["listen_path"].parent
+        (folder / "auth.py").write_text("# fixture only")
+        options["image_path"] = None
+        with patch.object(views.sys, "platform", "darwin"):
+            views.open_shell(**options)
+            views.open_view("main", RECT, layer=folder, solid=True)
+        for invocation in self.popen.call_args_list:
+            argv = invocation.args[0]
+            self.assertIn("background=#030811", argv)
+            self.assertFalse(any(a.startswith("background_image=") for a in argv))
+            self.assertIn("allow_remote_control=password", argv)
 
     def test_director_policy_with_spaces_replaces_socket_only(self):
         options = self.shell_fixture()

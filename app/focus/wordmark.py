@@ -486,7 +486,8 @@ def composite(
     if not strength or size < 96:
         return result
     t = 0.0 if still else float(phase)
-    w = min(740, size)
+    import sys
+    w = size if sys.platform=="darwin" else min(740, size)
     h = w // 2
     scenes = {
         "Beam": _beam, "Halo": _halo, "Matrix": _matrix, "Turn": _turn,

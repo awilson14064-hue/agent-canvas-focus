@@ -11,7 +11,11 @@ from numbers import Integral, Real
 import numpy as np
 from PIL import Image, ImageDraw
 
-STYLES = ("relay", "orbit", "thread")
+if __package__:
+    from .preferences import STYLES
+else:
+    from preferences import STYLES
+
 PALETTES = {
     "working": ((57, 222, 238), (144, 119, 249)),
     "waiting": ((250, 195, 97), (226, 133, 75)),
@@ -187,6 +191,31 @@ def _rail(delta, width, offset=0):
     return _profile(width, offset).take(delta, mode="wrap")
 
 
+# The complete sequence repeats an integer number of times around the window.
+# Keep pin locations invariant as the two triangular leaves open and close.
+_PHI_WIDTHS = np.array([5, 8, 13, 21, 34, 55, 89], dtype="f")
+_PHI_PINS = np.r_[np.float32(0), np.cumsum(_PHI_WIDTHS)]
+_GOLDEN_ANGLE = pi * (3 - 5 ** 0.5)
+
+
+def _phi_fold(distance, length, t):
+    """Return half the diamond height and the distance to its nearest hinge."""
+    span = _PHI_PINS[-1]
+    repeats = max(1, round(length / float(span)))
+    scale = repeats * float(span) / length
+    x = (distance * scale) % span
+    index = np.searchsorted(_PHI_PINS[1:-1], x, side="right")
+    width = _PHI_WIDTHS[index]
+    local = x - _PHI_PINS[index]
+    nearest = np.minimum(local, width - local)
+    # Stagger the folds by the golden angle. Advance along the perimeter too,
+    # so a complete block never snaps shut in unison with its neighbours.
+    phase = (distance - local / scale) * (2 * pi * max(1, round(repeats / 5)) / length)
+    opening = 0.64 + 0.36 * np.cos(phase + index.astype("f") * _GOLDEN_ANGLE - t * 0.84)
+    rise = np.minimum(9.25, width * 0.38) * (2 * nearest / width) * opening
+    return rise, nearest / scale
+
+
 def _ribbon(style, t, length, s, ix, z, falloff, halo, colors, base, gain, geometry):
     def wave(size, shift):
         return np.sin(s * (2 * pi * max(1, round(length / size)) / length) + shift)
@@ -195,7 +224,19 @@ def _ribbon(style, t, length, s, ix, z, falloff, halo, colors, base, gain, geome
         return profile.take(ix, mode="clip")
 
     p, q, left, right = _signals(s, length, t)
-    if style == "relay":
+    pins = None
+    if style == "phi":
+        rise, nearest = _phi_fold(s, length, t)
+        center = z - _units(11.5)
+        offset = expand(_units(rise))
+        a = _rail(center + offset, 0.89) * expand(0.46 + 0.64 * p)
+        b = _rail(center - offset, 1.04) * expand(0.42 + 0.66 * q)
+        # The folded brace is a smaller, inverted pair of facets inside each leaf.
+        brace = expand(_units(rise * 0.382))
+        a += _rail(center - brace, 0.56) * expand(0.14 + 0.21 * q)
+        b += _rail(center + brace, 0.56) * expand(0.12 + 0.19 * p)
+        pins = _rail(center, 1.32) * expand(_light(nearest / 1.55)) * falloff
+    elif style == "relay":
         # Chamfered circuit lanes. A soft glimmer picks out each passing via.
         fixed_a, fixed_b, lane, trace = _relay_tracks(*geometry)
         a = lane * expand(0.34 + 0.73 * p + 0.04 * left)
@@ -237,6 +278,9 @@ def _ribbon(style, t, length, s, ix, z, falloff, halo, colors, base, gain, geome
     rgb = np.empty(z.shape + (3,), dtype=np.uint8)
     for i in range(3):
         ink = a * (gain * colors[0][i]) + b * (gain * colors[1][i])
+        if pins is not None:
+            gold = 202 if geometry[2] else (253, 192, 80)[i]
+            ink += pins * (gain * gold * 0.82)
         rgb[..., i] = np.minimum(255, base[i] + ink)
     return Image.fromarray(rgb)
 
@@ -468,12 +512,15 @@ def draw_outer(
     p, q, left, right = _signals(s, length, t)
     p = p * 0.58 + 0.027 * left
     q = q * 0.48 + 0.027 * right
-    weight = {"relay": 0.38, "orbit": 0.32, "thread": 0.28}[style]
+    weight = {"relay": 0.38, "orbit": 0.32, "thread": 0.28, "phi": 0.35}[style]
     breath = weight + 0.035 * sin(0.92 * t)
     mix = 0.5 + 0.36 * np.sin((2 * pi * max(1, round(length / 720)) / length) * s - 0.38 * t)
     a, b = np.array(colors, dtype="f")
     key = (breath * mix + p)[:, None] * a + (breath * (1 - mix) + q)[:, None] * b
-    if style == "relay":
+    if style == "phi":
+        _, nearest = _phi_fold(s, length, t)
+        key += (0.23 * _light(nearest / 1.6))[:, None] * a
+    elif style == "relay":
         pitch = length / max(1, round(length / 178))
         key += (0.13 * _light((abs(s % pitch - pitch / 2) - 54) / 2))[:, None] * a
     elif style == "orbit":
@@ -620,7 +667,21 @@ def field(
         # sample a 3 × 2 pixel grid and fade before crossing the reading area.
         s, z, fade = _field_grid(length, depth, scale, offset)
         p, q, left, right = _signals(s, loop, t)
-        if style == "relay":
+        if style == "phi":
+            # Six intersecting circles around each hub. Rigid spacing keeps
+            # neighbouring blooms linked as their petals expand and rotate.
+            x = s % 144 - 72
+            y = (z - 0.36) * (depth / scale)
+            radius = 18 + 4 * np.sin((s - x) * (2 * pi / (144 * 5)) - 0.61 * t)
+            radial = np.hypot(x, y)
+            a = _light((radial - radius) / 1.9) * 0.51
+            b = _light((radial - 2 * radius) / 1.9) * 0.42
+            for i in range(6):
+                angle = i * pi / 3 + t * 0.12
+                arc = np.hypot(x - radius * sin(angle), y - radius * sin(angle + pi / 2))
+                a += _light((arc - radius) / 1.55) * 0.29
+            b += _light(y / 1.9) * 0.24
+        elif style == "relay":
             lane, via, secondary = _return_lanes(length, depth, scale, offset)
             a = lane * (0.39 + 0.22 * p) + via
             b = secondary.copy()

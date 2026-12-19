@@ -4,6 +4,17 @@ Agent Canvas Focus shows one agent conversation from several angles. When you st
 
 ![Guided replay showing a file read in the timeline, the Learn illustration and the three steps in Inside](docs/guided-replay.png)
 
+## Build on macOS (preview)
+
+Use the source checkout on macOS 14 or later with the Xcode Command Line Tools, Python 3.11+ as `python3`, and Kitty 0.50+ in `/Applications` or `~/Applications`. From the project root, run
+
+```sh
+./mac/build.sh
+open "$HOME/Applications/Agent Canvas Focus.app"
+```
+
+Choose **Watch guided replay** to try all three windows without an agent account. **Ctrl+Shift+4** selects Phi. The preview uses a locally signed launcher and a private copy of Kitty. See the [Mac setup and measurements](mac/README.md) for microphone access, display options and current performance limits. The Linux download below is a separate build.
+
 ## Quick start on Linux
 
 [Download Agent Canvas Focus for Linux x86-64](https://github.com/awilson14064-hue/agent-canvas-focus/releases/latest/download/Agent-Canvas-Focus-linux-x86_64.tar.gz). Open a terminal in the download folder and run these commands.
@@ -73,7 +84,7 @@ Use the clickable footer or type a shortcut in a display pane. In the CLI, use *
 | --- | --- | --- |
 | Open Settings | O | Ctrl+Shift+O |
 | Open Studio | S | Ctrl+Shift+S |
-| Cycle the border theme | G or 1–3 | Ctrl+Shift+G or Ctrl+Shift+1–3 |
+| Cycle the border theme | G or 1–4 | Ctrl+Shift+G or Ctrl+Shift+1–4 |
 | Cycle Ambient, Balanced and Busy | U | Ctrl+Shift+U |
 | Switch Single, Tiles and Drift | K | Ctrl+Shift+K |
 | Change the veRn scene | W | Ctrl+Shift+W |
@@ -97,7 +108,7 @@ Click any pane to bring the connected windows to the front together. The clicked
 ## Appearance and layout
 
 - **Auto** opens companion windows as tools and updates arrive. It folds them away after an explicitly completed turn. **Keep open** holds them alongside the main view. **Focus** leaves the main view on its own.
-- **Relay**, **Orbit** and **Thread** have distinct edge animations. The inner pattern, outer line and branch connections share one clock. **Border motion** sets the pace and brightness for each theme. Ambient slows the lights and dims them. Balanced is the default. Busy brings the highlights closer together in time. A short pulse travels toward Activity for new tool events and toward Progress for updates. Studio lets you switch off these pulses separately.
+- **Relay**, **Orbit**, **Thread** and **Phi** have distinct edge animations. Phi folds diamond shapes between hinges spaced in a Fibonacci sequence. In Flow mode, intersecting circles open and close behind the border. The inner pattern, outer line and branch connections share one clock. **Border motion** sets the pace and brightness for each theme. Ambient slows the lights and dims them. Balanced is the default. Busy brings the highlights closer together in time. A short pulse travels toward Activity for new tool events and toward Progress for updates. Studio lets you switch off these pulses separately.
 - **Working light** runs around the main edge, visits Activity, returns to the main window and visits Progress. It skips closed panes. Two subtle waves cross within the trail. The bright stripe appears only during confirmed work. It disappears on completion, while waiting, during a pause or if the source loses its connection. The softer border motion is independent. Command frequency and helper count have no effect on speed.
 - **Beam** sweeps light through the original veRn lettering. **Halo** wraps it in orbiting lights. **Matrix** rebuilds the text as illuminated cells. **Turn** rotates solid letters with a front, back and side walls. **Checkers** opens a moving grid of square apertures. **Tide** moves waves of light across the letters. **Tilt** rocks the 3D lettering around several axes. **Off** hides the wordmark.
 - **veRn layout** in Studio can show a single mark, repeat the scene in alternating tiles or let the tiles drift. Narrow panels fall back to a single mark. **veRn placement** chooses the main window or all windows.
@@ -158,14 +169,14 @@ To extend the visual vocabulary, start with the fixed labels and examples in `na
 
 ## Offline checks
 
-Use `./runtime/bin/python` in place of `python3` to test with the prepared runtime.
+Use `./runtime/bin/python` on Linux or `./.venv/bin/python` on macOS in place of `python3` to test with the prepared runtime.
 
 ```sh
 python3 -B -m unittest discover -s app/focus -p 'test_*.py'
 python3 -B -m unittest discover -s tests -p 'test_*.py'
 ```
 
-The unit tests use synthetic events and do not open a live workspace. Actual placement, focus, animation and display scaling depend on the desktop environment. This build targets Linux.
+The unit tests use synthetic events and do not open a live workspace. Actual placement, focus, animation and display scaling depend on the desktop environment.
 
 ## License
 

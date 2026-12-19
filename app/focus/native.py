@@ -23,22 +23,37 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from companion import demo_frames, open_source
 from layout import layout, interpolate_rect
-from preferences import LIGHTS, STYLES, OPTIONS, DEFAULT, COMMON, Preferences, config_file
+from preferences import (
+    LIGHTS,
+    STYLES,
+    OPTIONS,
+    DEFAULT,
+    COMMON,
+    Preferences,
+    config_file,
+)
 from surface import clock_state, draw, paint, click
 from lesson_stream import LessonStream
 from portable import python_command
 
 VIEWS = ("activity", "progress")
-SHORTCUTS = "gnodmflbhe123swyukjz"
+SHORTCUTS = "gnodmflbhe1234swyukjz"
 PREFIX = b"\x1bP@kitty-cmd"
 END = b"\x1b\\"
 
 
 def request(path, message):
-    with socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as s:
-        s.settimeout(4)
+    with socket.socket(
+        socket.AF_UNIX,
+        socket.SOCK_STREAM if sys.platform == "darwin" else socket.SOCK_SEQPACKET,
+    ) as s:
+        s.settimeout(20 if sys.platform == "darwin" else 4)
         s.connect(str(path))
-        s.send(message.encode())
+        s.sendall(message.encode())
+        if sys.platform == "darwin":
+            s.shutdown(socket.SHUT_WR)
+            with s.makefile("rb") as stream:
+                return json.loads(stream.read(1048576))
         return json.loads(s.recv(131072))
 
 
@@ -47,6 +62,12 @@ def pane(mode):
 
     panel = PanelView() if mode == "progress" else None
     address = os.environ["CANVAS_VIEW_SOCKET"]
+    # A one-shot request belongs only to this controller's private directory.
+    gallery_request = Path(address).with_name("open-gallery")
+    start_gallery = panel is not None and gallery_request.is_file()
+    if start_gallery:
+        panel.panel = "Guide"
+        panel.guide = "grid"
     old = termios.tcgetattr(0)
     previous = []
     snap = None
@@ -55,7 +76,9 @@ def pane(mode):
         tty.setcbreak(0)
         os.write(1, b"\033[?1049h\033[?25l\033[?7l\033[?1000h\033[?1006h")
         while True:
-            quiet = previous and (snap["still"] or snap["paused"] or clock_state(snap) != "working")
+            quiet = previous and (
+                snap["still"] or snap["paused"] or clock_state(snap) != "working"
+            )
             ready = select.select([0], [], [], 0.2 if quiet else 0.075)[0]
             key = ""
             if ready:
@@ -82,6 +105,10 @@ def pane(mode):
                 phase += max(0.0, now - snap["sampleTime"]) * snap["speed"]
             rows = draw(mode, snap, *size, phase)
             paint(rows, previous)
+            if start_gallery and not snap["history"] and not snap["settings"]:
+                if snap["lower"] == "Guide" and snap["guide"] == "grid":
+                    gallery_request.unlink(missing_ok=True)
+                start_gallery = False
             previous = rows
     except (BrokenPipeError, ConnectionError, FileNotFoundError, KeyboardInterrupt):
         pass
@@ -158,7 +185,9 @@ class Session:
     def update(self, now):
         import shell_art
 
-        step = 0.0 if self.paused or self.still else max(0.0, now - self.last) * self.speed
+        step = (
+            0.0 if self.paused or self.still else max(0.0, now - self.last) * self.speed
+        )
         self.phase += step
         self.last = now
         if not self.paused:
@@ -194,12 +223,24 @@ class Session:
         self.travel_rate = rate if state == "working" else 0.0
         key = (self.demo, info.get("revision"), frame.get("seq"))
         if key != self.observed:
-            if self.observed and self.observed[:2] == key[:2] and not self.still and self.react:
+            if (
+                self.observed
+                and self.observed[:2] == key[:2]
+                and not self.still
+                and self.react
+            ):
                 kind = frame.get("kind")
                 if state != "working" or kind in ("start", "unknown"):
                     self.pulses.clear()
                 elif kind and kind != "collapse":
-                    tool = kind in {"command", "read", "search", "tool", "edit", "check"}
+                    tool = kind in {
+                        "command",
+                        "read",
+                        "search",
+                        "tool",
+                        "edit",
+                        "check",
+                    }
                     self.pulses.append(("activity" if tool else "progress", self.phase))
             else:
                 self.pulses.clear()
@@ -275,7 +316,9 @@ class Session:
         if not self.data["prose"]:
             self.data["frames"] = [dict(event, public="") for event in info["frames"]]
             self.data["lastUpdate"] = None
-            self.data["peers"] = [dict(event, public="") for event in info.get("peers", [])]
+            self.data["peers"] = [
+                dict(event, public="") for event in info.get("peers", [])
+            ]
         # One held lesson drives both diagrams, independent of pane polling.
         self.data = self.lessons.present(self.data, now)
         return self.data
@@ -289,7 +332,10 @@ class Session:
             or (name == "progress" and self.settings)
             or self.manual.get(
                 name,
-                self.hold or (self.layout == "Auto" and not self.folded and frame.get(name, False)),
+                self.hold
+                or (
+                    self.layout == "Auto" and not self.folded and frame.get(name, False)
+                ),
             )
         ]
 
@@ -331,18 +377,23 @@ class Session:
             self.choose("detail", names[(names.index(self.detail) + step) % len(names)])
         elif key == "w":
             names = OPTIONS["wordmark"]
-            self.choose("wordmark", names[(names.index(self.wordmark) + 1) % len(names)])
+            self.choose(
+                "wordmark", names[(names.index(self.wordmark) + 1) % len(names)]
+            )
         elif key in ("u", "k", "j", "z"):
-            preference = {"u": "energy", "k": "arrangement", "j": "edge", "z": "light"}[key]
+            preference = {"u": "energy", "k": "arrangement", "j": "edge", "z": "light"}[
+                key
+            ]
             values = OPTIONS[preference]
             self.choose(
-                preference, values[(values.index(getattr(self, preference)) + 1) % len(values)]
+                preference,
+                values[(values.index(getattr(self, preference)) + 1) % len(values)],
             )
         elif key == "reset":
             self.prefs.looks[self.style] = dict(DEFAULT, light=LIGHTS[self.style])
             self.load_look()
             self.prefs.save()
-        elif key in ("1", "2", "3"):
+        elif key in ("1", "2", "3", "4"):
             self.choose("style", STYLES[int(key) - 1])
         elif key == "g":
             self.choose("style", STYLES[(STYLES.index(self.style) + 1) % len(STYLES)])
@@ -357,7 +408,11 @@ class Session:
             elif self.data["frames"]:
                 ids = [f["seq"] for f in self.data["frames"]]
                 now = self.review["seq"] if self.review else ids[-1] + 1
-                seek = [n for n in ids if n < now] if key == "[" else [n for n in ids if n > now]
+                seek = (
+                    [n for n in ids if n < now]
+                    if key == "["
+                    else [n for n in ids if n > now]
+                )
                 if seek:
                     self.review_action(seek[-1] if key == "[" else seek[0])
                 elif key == "]":
@@ -377,18 +432,27 @@ class Session:
             self.choose("outer", not self.outer)
         elif key == "b":
             names = ["Flow", "Still", "Plain"] + (["Pack"] if self.packed else [])
-            self.choose("background", names[(names.index(self.background) + 1) % len(names)])
+            self.choose(
+                "background", names[(names.index(self.background) + 1) % len(names)]
+            )
         elif key in ("+", "=", "-"):
-            self.choose("speed", min(2.0, max(0.25, self.speed + (-0.25 if key == "-" else 0.25))))
+            self.choose(
+                "speed",
+                min(2.0, max(0.25, self.speed + (-0.25 if key == "-" else 0.25))),
+            )
         elif key == "i":
-            self.choose("strength", {1.0: 1.5, 1.5: 2.0, 2.0: 0.5, 0.5: 1.0}[self.strength])
+            self.choose(
+                "strength", {1.0: 1.5, 1.5: 2.0, 2.0: 0.5, 0.5: 1.0}[self.strength]
+            )
         elif key == "v":
             self.prose = not self.prose
         elif key == "f":
             self.choose("layout", "Auto" if self.hold else "Keep open")
         elif key == "t":
             choices = COMMON["delay"]
-            self.choose("delay", choices[(choices.index(self.delay) + 1) % len(choices)])
+            self.choose(
+                "delay", choices[(choices.index(self.delay) + 1) % len(choices)]
+            )
         elif key == " ":
             self.paused = not self.paused
             self.due = time.monotonic() + 3
@@ -439,7 +503,10 @@ def border_clock(view, phase):
 
     state = "idle" if view["health"] == "unlinked" else clock_state(view)
     return shell_art._motion(
-        view["borderPhase"] + phase - view["phase"], view["still"], state, view["energy"]
+        view["borderPhase"] + phase - view["phase"],
+        view["still"],
+        state,
+        view["energy"],
     )[0]
 
 
@@ -453,7 +520,11 @@ def render_shell(rect, view, targets, phase, pack=None, role="main"):
     from PIL import Image
 
     width, height = rect[2:]
-    scale = min(1, (850 if passive else 1360) / width, (560 if passive else 920) / height)
+    scale = min(
+        1, (850 if passive else 1360) / width, (560 if passive else 920) / height
+    )
+    if sys.platform == "darwin":
+        scale = min(1, 8192 / max(width, height), (16777216 / (width * height)) ** 0.5)
     width, height = max(160, round(width * scale)), max(110, round(height * scale))
     state = clock_state(view)
     if view["health"] == "unlinked":
@@ -463,37 +534,12 @@ def render_shell(rect, view, targets, phase, pack=None, role="main"):
     static = view["still"]
     palette = None if view["palette"] == "Signal" else view["palette"]
     inner = style if view["inner"] == "Match" else view["inner"]
-    image = shell_art.render(
-        style,
-        width,
-        height,
-        border_time,
-        state,
-        static,
-        mono,
-        targets,
-        palette=palette,
-        energy=view["energy"],
-    )
-    if view["background"] == "Pack" and pack:
-        image = shell_art.composite_field(image, pack.frame(phase, static), mono=mono)
-    elif view["background"] in ("Flow", "Still"):
-        image = shell_art.field(
-            image,
-            inner,
-            border_time,
-            state,
-            static or view["background"] == "Still",
-            mono,
-            view["strength"],
-            palette=palette,
-            energy=view["energy"],
-            in_place=True,
-        )
-    if view["outer"]:
-        image = shell_art.draw_outer(
-            image,
+
+    def base_frame(border_time):
+        image = shell_art.render(
             style,
+            width,
+            height,
             border_time,
             state,
             static,
@@ -501,8 +547,64 @@ def render_shell(rect, view, targets, phase, pack=None, role="main"):
             targets,
             palette=palette,
             energy=view["energy"],
-            in_place=True,
         )
+        if view["background"] == "Pack" and pack:
+            image = shell_art.composite_field(
+                image, pack.frame(phase, static), mono=mono
+            )
+        elif view["background"] in ("Flow", "Still"):
+            image = shell_art.field(
+                image,
+                inner,
+                border_time,
+                state,
+                static or view["background"] == "Still",
+                mono,
+                view["strength"],
+                palette=palette,
+                energy=view["energy"],
+                in_place=True,
+            )
+        if view["outer"]:
+            image = shell_art.draw_outer(
+                image,
+                style,
+                border_time,
+                state,
+                static,
+                mono,
+                targets,
+                palette=palette,
+                energy=view["energy"],
+                in_place=True,
+            )
+        return image
+
+    if (
+        sys.platform == "darwin"
+        and view.get("macPlayback")
+        and not static
+        and view["background"] != "Pack"
+    ):
+        import mac_views
+
+        key = (
+            width,
+            height,
+            style,
+            state,
+            mono,
+            tuple(targets),
+            palette,
+            inner,
+            view["energy"],
+            view["strength"],
+            view["outer"],
+            view["background"],
+        )
+        image = mac_views.backing(key, border_time, base_frame)
+    else:
+        image = base_frame(border_time)
     if passive:
         image = image.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     else:
@@ -524,7 +626,7 @@ def render_shell(rect, view, targets, phase, pack=None, role="main"):
     if view["edge"] != "Smooth":
         detail = view["detail"] if view["edge"] == "Match veRn" else view["edge"]
         edge_glyphs.apply(image, detail, clock, mono)
-    if stripe_visible(view):
+    if stripe_visible(view) and not view.get("gpuRails"):
         chase.draw(
             image,
             style,
@@ -544,10 +646,15 @@ def render_shell(rect, view, targets, phase, pack=None, role="main"):
 
 
 def seed_frame(folder, *args, **kwargs):
+    if args[1].get("gpuRails"):
+        # The native window already has the correct clear color.
+        return
     render_shell(*args, **kwargs).save(folder / "layer.png", compress_level=1)
 
 
 def prepare_pixels(*args):
+    if args[1].get("gpuRails"):
+        return (2, 2), bytes((3, 8, 17, 255)) * 4
     image = render_shell(*args)
     # Pillow RGB stores a fourth padding byte internally. Color tables,
     # masked pastes and glyphs may leave it zero. Force opaque alpha here.
@@ -557,10 +664,27 @@ def prepare_pixels(*args):
 def present(location, prepared, present_at):
     """A blocked presentation cannot delay an adjacent pane sharing the pixels."""
     (width, height), rgba = prepared.result()
+    if (
+        sys.platform == "darwin"
+        and (location / "window.json").exists()
+        and not (location / "fallback").exists()
+    ):
+        from mac_views import write_frame
+
+        path = write_frame(location, width, height, rgba)
+        if present_at > time.monotonic():
+            time.sleep(max(0, present_at - time.monotonic()))
+        try:
+            deliver(location, path)
+            return time.monotonic()
+        except RuntimeError:
+            (location / "fallback").touch()
     if not (location / "fallback").exists():
         path = location / "layer.rgba"
         pending = location / "new.rgba"
-        fd = os.open(pending, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+        fd = os.open(
+            pending, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600
+        )
         with os.fdopen(fd, "wb") as stream:
             stream.write(struct.pack("<II", width, height))
             stream.write(rgba)
@@ -576,7 +700,9 @@ def present(location, prepared, present_at):
     from PIL import Image
 
     tmp = location / "new.png"
-    Image.frombytes("RGBA", (width, height), rgba).convert("RGB").save(tmp, compress_level=1)
+    Image.frombytes("RGBA", (width, height), rgba).convert("RGB").save(
+        tmp, compress_level=1
+    )
     tmp.replace(location / "layer.png")
     deliver(location, location / "layer.png")
     return time.monotonic()
@@ -588,6 +714,8 @@ def deliver(folder, path):
         "version": [0, 50, 0],
         "payload": {"kitten": str(folder / "background.py"), "args": [str(path)]},
     }
+    if sys.platform == "darwin" and folder.name.isdecimal():
+        folder = folder.parent
     until = time.monotonic() + 0.6
     while not (folder / "kitty.sock").exists() and time.monotonic() < until:
         time.sleep(0.025)
@@ -602,9 +730,13 @@ def deliver(folder, path):
             if not part:
                 break
             data += part
+    if not data:
+        raise ConnectionError("Window closed during presentation")
     reply = json.loads(data.split(PREFIX)[-1].split(END)[0])
-    if not reply.get("ok"):
-        raise RuntimeError("Kitty rejected background: " + str(reply.get("error", ""))[:160])
+    if not reply.get("ok") or reply.get("data") is False:
+        raise RuntimeError(
+            "Kitty rejected background: " + str(reply.get("error", ""))[:160]
+        )
 
 
 def delivery_summary(samples, now):
@@ -628,6 +760,33 @@ def frame_deadline(now, deadline, interval, busy):
     return deadline + interval if now - deadline < interval * 0.55 else now + interval
 
 
+def view_inactive(data, phase, name):
+    import chase
+
+    return data["placement"] != "All" and (
+        not stripe_visible(data)
+        or chase.visiting(travel_clock(data, phase), data.get("routes", ())) != name
+    )
+
+
+def frame_rect(rect, side=False):
+    """Kitty window geometry is in points, its image surface is in pixels."""
+    if sys.platform != "darwin":
+        return rect
+    from mac_views import backing_scale
+
+    x, y, w, h = rect
+    quality = os.environ.get("FOCUS_QUALITY", "balanced")
+    # Cap only the animated image. Terminal content uses native cells.
+    if quality in ("retina", "metal"):
+        scale = backing_scale
+    elif quality == "1x":
+        scale = 1
+    else:
+        scale = min(1, (340 if side else 560) / max(w, h))
+    return x, y, round(w * scale), round(h * scale)
+
+
 def geometry(area, views):
     return layout(area, ["main", *views], gap=12)
 
@@ -647,8 +806,20 @@ def serve(args, folder, server):
     from kitty_views import open_view, open_shell, OwnedWindows
     from windows import WindowManager
 
-    with WindowManager() as wm:
-        area = wm.workarea()
+    if sys.platform == "darwin":
+        import mac_views
+
+        # AppKit can re-register the old chooser PID when NSScreen loads.
+        from AppKit import NSApplication, NSApplicationActivationPolicyAccessory
+
+        NSApplication.sharedApplication().setActivationPolicy_(
+            NSApplicationActivationPolicyAccessory
+        )
+        area = mac_views.workarea()
+        OwnedWindows = mac_views.manager(OwnedWindows)
+    else:
+        with WindowManager() as wm:
+            area = wm.workarea()
     import chase
     from pack import LocalPack
 
@@ -662,24 +833,48 @@ def serve(args, folder, server):
             auto = AutoSource(args.program, args.public_updates)
     source = auto or open_source(args)
     session = Session(source, args, Preferences(config_file(), bool(pack)))
+    metal = (
+        sys.platform == "darwin"
+        and os.environ.get("FOCUS_QUALITY") == "metal"
+        and (HERE.parents[1] / "mac/Rails.dylib").is_file()
+    )
+    last_rails = None
     data = session.update(time.monotonic())
     socket_path = folder / "events.sock"
     server.bind(str(socket_path))
     server.listen(10)
+    if getattr(args, "gallery", False):
+        (folder / "open-gallery").touch()
+        session.manual["progress"] = True
     env = {"CANVAS_VIEW_SOCKET": str(socket_path)}
-    for src, dst in [("background_kitten.py", "background.py"), ("kitty_auth.py", "auth.py")]:
+    for src, dst in [
+        ("background_kitten.py", "background.py"),
+        ("kitty_auth.py", "auth.py"),
+    ]:
         shutil.copyfile(HERE / src, folder / dst)
+    if sys.platform == "darwin":
+        # The helper launches only the two fixed local view commands.
+        with (folder / "background.py").open("a") as f:
+            f.write(
+                f"\nPANE_COMMAND = {[sys.executable, '-B', str(HERE / 'native.py'), '--pane']!r}\n"
+            )
     shutil.copyfile(HERE / "key.py", folder / "key.py")
     key_python = python_command()
     keys = {
-        f"ctrl+shift+{k}": [key_python, "-B", str(folder / "key.py"), k] for k in SHORTCUTS
+        f"ctrl+shift+{k}": [key_python, "-B", str(folder / "key.py"), k]
+        for k in SHORTCUTS
     }
     keys["ctrl+shift+space"] = [key_python, "-B", str(folder / "key.py"), "pause"]
     names = session.wanted()
     if area[2] < 690 or area[3] < 415:
         raise RuntimeError("Agent Canvas needs at least 690 by 415 pixels")
     places = geometry(area, names)
-    program = args.program or ["/bin/bash", "--rcfile", str(HERE / "shellrc.bash"), "-i"]
+    program = args.program or [
+        "/bin/bash",
+        "--rcfile",
+        str(HERE / "shellrc.bash"),
+        "-i",
+    ]
     env["CANVAS_NOTE"] = (
         "Simulated updates · D switches source"
         if args.demo
@@ -688,25 +883,28 @@ def serve(args, folder, server):
         else "Local shell · N opens the views · D plays a demo"
     )
     data["routes"] = tuple(names)
+    data["gpuRails"] = metal
     main_box = places["main"]
     initial_targets = tuple(
         (places[n][1] + places[n][3] * 0.5 - main_box[1]) / main_box[3] for n in names
     )
-    seed_frame(folder, main_box, data, initial_targets, 0, pack=pack)
+    seed_frame(folder, frame_rect(main_box), data, initial_targets, 0, pack=pack)
     manager = OwnedWindows()
     layers = {"main": folder}
     os.chdir(args.cwd or Path.home())
     if args.watch:
-        main = open_view("main", places["main"], env=env, layer=folder)
+        main = open_view("main", places["main"], env=env, layer=folder, solid=metal)
     else:
         main = open_shell(
             program,
             places["main"],
             env=env,
             listen_path=folder / "kitty.sock",
-            image_path=folder / "layer.png",
+            image_path=None if metal else folder / "layer.png",
             bindings=keys,
         )
+    if sys.platform == "darwin":
+        manager.host = main
     if auto:
         auto.attach(main)
     controls = None
@@ -735,7 +933,9 @@ def serve(args, folder, server):
             check_desktop = 0
             check_stack = 0
             visible = True
-            while main.poll() is None:
+            while main.poll() is None and not (
+                sys.platform == "darwin" and (folder / "closed").exists()
+            ):
                 now = time.monotonic()
                 for name in VIEWS:
                     if name in processes and processes[name].poll() is not None:
@@ -751,14 +951,23 @@ def serve(args, folder, server):
                         [
                             python_command(sys.executable),
                             "-B",
-                            str(HERE / "controls.py"),
+                            str(
+                                HERE
+                                / (
+                                    "mac_ui.py"
+                                    if sys.platform == "darwin"
+                                    else "controls.py"
+                                )
+                            ),
                             str(socket_path),
                             session.panel,
                         ]
                     )
                     session.panel = None
                 wanted = session.wanted()
-                if ["main", *wanted] != list(places) or any(n not in processes for n in wanted):
+                if ["main", *wanted] != list(places) or any(
+                    n not in processes for n in wanted
+                ):
                     for name in VIEWS:
                         if name in processes and name not in wanted:
                             manager.close(processes.pop(name))
@@ -776,19 +985,26 @@ def serve(args, folder, server):
                                 shutil.copyfile(folder / src, layer / src)
                             seed_frame(
                                 layer,
-                                places[name],
-                                dict(data, routes=tuple(wanted)),
+                                frame_rect(places[name], True),
+                                dict(data, routes=tuple(wanted), gpuRails=metal),
                                 (0.5,),
                                 session.phase,
                                 pack,
                                 name,
                             )
-                            proc = open_view(name, places[name], env=env, layer=layer)
+                            if sys.platform == "darwin":
+                                proc = manager.open_pane(name, layer, places[name])
+                            else:
+                                proc = open_view(
+                                    name, places[name], env=env, layer=layer
+                                )
                             processes[name] = proc
                             manager.place(proc, places[name])
                             manager.restore_director(main, proc)
                 for location, pending in list(retired):
                     if pending is None or pending.done():
+                        if sys.platform == "darwin":
+                            mac_views.release(location)
                         shutil.rmtree(location, ignore_errors=True)
                         retired.remove((location, pending))
                 for name, job in list(jobs.items()):
@@ -806,13 +1022,25 @@ def serve(args, folder, server):
                                 samples.clear()
                             samples.append(stamp)
                             if name in failed:
-                                print(name, "delivery recovered", file=sys.stderr, flush=True)
+                                print(
+                                    name,
+                                    "delivery recovered",
+                                    file=sys.stderr,
+                                    flush=True,
+                                )
                                 failed.discard(name)
                         except Exception as exc:
                             if name not in processes or main.poll() is not None:
                                 continue
+                            if (
+                                isinstance(exc, ConnectionError)
+                                and not (location / "kitty.sock").exists()
+                            ):
+                                continue
                             if name not in failed:
-                                print(name, "artwork:", exc, file=sys.stderr, flush=True)
+                                print(
+                                    name, "artwork:", exc, file=sys.stderr, flush=True
+                                )
                             failed.add(name)
                             last_frame.pop(name, None)
                 signature = (
@@ -840,6 +1068,20 @@ def serve(args, folder, server):
                 if now >= check_stack:
                     manager.sync_stack(processes)
                     check_stack = now + 0.04
+                rail_key = (
+                    signature,
+                    session.speed,
+                    generation,
+                    session.pulses[-1] if session.pulses else None,
+                )
+                if metal and (now >= check_desktop or last_rails != rail_key):
+                    import mac_rails
+
+                    last_rails = rail_key
+                    mac_rails.publish(
+                        folder, data, places, session, stripe_visible(data)
+                    )
+                    check_desktop = now
                 if now >= check_desktop:
                     was_visible = visible
                     visible = manager.visible(main)
@@ -847,24 +1089,52 @@ def serve(args, folder, server):
                     if visible and not was_visible:
                         for samples in cadence.values():
                             samples.clear()
+                if metal and (folder / "rails-error").exists():
+                    metal = False
+                    os.environ["FOCUS_QUALITY"] = "balanced"
+                    print(
+                        "Metal stopped, using Balanced:",
+                        (folder / "rails-error").read_text(),
+                        file=sys.stderr,
+                    )
                 animated = visible and not (session.still or session.paused)
                 now = time.monotonic()
+                accelerated = (
+                    metal
+                    and (folder / "rails-active").exists()
+                    and data["edge"] == "Smooth"
+                    and data["background"] != "Pack"
+                )
                 interval = 1 / session.fps
+                if accelerated:
+                    # Both center and border are now native. Only clear a previous
+                    # CPU background once when switching back from fallback.
+                    signature = ("metal",)
                 pending = []
                 for name in places:
                     if name in jobs or not visible:
                         continue
+                    if accelerated and name not in last_frame:
+                        last_frame[name] = signature
                     changed = last_frame.get(name) != signature
                     if name in failed and now < next_frame[name]:
                         continue
-                    if changed or (animated and now >= next_frame[name]):
+                    if changed or (
+                        animated and not accelerated and now >= next_frame[name]
+                    ):
                         pending.append(name)
                 if pending:
                     rect = places["main"]
                     targets = tuple(
-                        (places[n][1] + places[n][3] * 0.5 - rect[1]) / rect[3] for n in wanted
+                        (places[n][1] + places[n][3] * 0.5 - rect[1]) / rect[3]
+                        for n in wanted
                     )
-                    data.update(routes=tuple(wanted), pulses=tuple(session.pulses))
+                    data.update(
+                        routes=tuple(wanted),
+                        pulses=() if accelerated else tuple(session.pulses),
+                        macPlayback=sys.platform == "darwin" and not accelerated,
+                        gpuRails=accelerated,
+                    )
                 while pending:
                     name = pending.pop(0)
                     place = places[name]
@@ -872,10 +1142,21 @@ def serve(args, folder, server):
                     # All panes use the same clock. One in-flight frame per
                     # socket, and no queue of out-of-date positions.
                     limit = 0.32 if name in failed else interval
+                    if (
+                        sys.platform == "darwin"
+                        and name not in failed
+                        and side
+                        and view_inactive(data, phase=session.phase, name=name)
+                    ):
+                        limit = max(limit, 0.14)
                     due = frame_deadline(now, next_frame[name], limit, False)
                     if signature != last_frame.get(name):
                         due = now + limit
-                    present_at = due - 0.42 * limit if animated and name not in failed else now
+                    present_at = (
+                        due - (0.64 if sys.platform == "darwin" else 0.42) * limit
+                        if animated and not accelerated and name not in failed
+                        else now
+                    )
                     phase = (
                         session.phase + (present_at - session.last) * session.speed
                         if animated
@@ -886,25 +1167,39 @@ def serve(args, folder, server):
                     distinct = (
                         side
                         and stripe_visible(data)
-                        and chase.visiting(travel_clock(data, phase), tuple(wanted)) is not None
+                        and chase.visiting(travel_clock(data, phase), tuple(wanted))
+                        is not None
                     )
                     twins = [
-                        n for n in pending if side and not distinct and places[n][2:] == place[2:]
+                        n
+                        for n in pending
+                        if side
+                        and not distinct
+                        and frame_rect(places[n], True)[2:]
+                        == frame_rect(place, True)[2:]
                     ]
                     for n in twins:
                         pending.remove(n)
                     prepared = pool.submit(
-                        prepare_pixels, place, data, (0.5,) if side else targets, phase, pack, name
+                        prepare_pixels,
+                        frame_rect(place, side),
+                        data,
+                        (0.5,) if side else targets,
+                        phase,
+                        pack,
+                        name,
                     )
                     for pane_name in (name, *twins):
-                        future = senders.submit(present, layers[pane_name], prepared, present_at)
+                        future = senders.submit(
+                            present, layers[pane_name], prepared, present_at
+                        )
                         future.add_done_callback(finished)
                         receipts[pane_name] = layers[pane_name]
                         jobs[pane_name] = future
                         last_frame[pane_name] = signature
                         next_frame[pane_name] = due
                 timeout = 0.05
-                if animated:
+                if animated and not accelerated:
                     timeout = min(
                         [timeout]
                         + [
@@ -922,14 +1217,23 @@ def serve(args, folder, server):
                         client.settimeout(0.25)
                         try:
                             sender, _, key = (
-                                client.recv(50).decode("ascii", "ignore").partition(":")
+                                (
+                                    client.makefile("rb").read(50)
+                                    if sys.platform == "darwin"
+                                    else client.recv(50)
+                                )
+                                .decode("ascii", "ignore")
+                                .partition(":")
                             )
                             if sender not in processes:
                                 continue
                             if key == "cadence":
-                                client.send(
+                                client.sendall(
                                     json.dumps(
-                                        {name: list(stamps) for name, stamps in cadence.items()}
+                                        {
+                                            name: list(stamps)
+                                            for name, stamps in cadence.items()
+                                        }
                                     ).encode()
                                 )
                                 continue
@@ -938,19 +1242,31 @@ def serve(args, folder, server):
                             current = time.monotonic()
                             result = session.update(current)
                             if sender == "main":
+                                result["metal"] = accelerated
                                 result["performance"] = (
-                                    delivery_summary(cadence["main"], current)
+                                    (
+                                        mac_rails.performance(folder)
+                                        if accelerated
+                                        else delivery_summary(cadence["main"], current)
+                                    )
                                     if animated
                                     else "Motion paused"
                                 )
-                            client.send(json.dumps(result, ensure_ascii=False).encode())
+                            client.sendall(
+                                json.dumps(result, ensure_ascii=False).encode()
+                            )
                         except OSError:
                             pass
     finally:
         if controls is not None and controls.poll() is None:
             controls.terminate()
-        manager.detach(main)
-        manager.shutdown()
+        if sys.platform == "darwin":
+            mac_views.cleanup()
+            manager.shutdown()
+            manager.detach(main)
+        else:
+            manager.detach(main)
+            manager.shutdown()
 
 
 def main():
@@ -962,12 +1278,21 @@ def main():
     options.add_argument("--demo", action="store_true")
     options.add_argument("--pane", choices=("main", *VIEWS), help=argparse.SUPPRESS)
     parser.add_argument("--public-updates", action="store_true")
-    parser.add_argument("--hold", action="store_true", help="Keep both companion views open")
+    parser.add_argument(
+        "--hold", action="store_true", help="Keep both companion views open"
+    )
+    parser.add_argument(
+        "--gallery",
+        action="store_true",
+        help="Open the Guide icon grid in the lower window",
+    )
     parser.add_argument("--still", action="store_true")
     parser.add_argument("--style", choices=STYLES)
     parser.add_argument("--pack", type=Path, help="Local optional image pack manifest")
     parser.add_argument(
-        "--watch", action="store_true", help="Use a read-only event timeline on the left"
+        "--watch",
+        action="store_true",
+        help="Use a read-only event timeline on the left",
     )
     parser.add_argument("--cwd", type=Path, help="Project folder to open")
     parser.add_argument("--program", nargs=argparse.REMAINDER)
@@ -983,9 +1308,14 @@ def main():
     runtime = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
     if len(os.fsencode(runtime)) > 65:
         runtime = "/tmp"
+    if sys.platform == "darwin":
+        runtime = "/private/tmp"
     with (
         tempfile.TemporaryDirectory(prefix="acv-", dir=runtime) as work,
-        socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as server,
+        socket.socket(
+            socket.AF_UNIX,
+            socket.SOCK_STREAM if sys.platform == "darwin" else socket.SOCK_SEQPACKET,
+        ) as server,
     ):
         serve(args, Path(work), server)
 
