@@ -18,7 +18,7 @@ from preferences import config_file
 from portable import host_env, python_command
 
 HERE = Path(__file__).resolve().parent
-ICON = HERE.parents[1] / "assets/branding/agent-canvas.png"
+ICON = HERE.parents[1] / "assets/branding/agent-canvas-app.png"
 SESSION = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 CSS = b"""
 #canvas { background: #0b1120; color: #edf4ff; font-size: 15px; }

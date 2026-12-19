@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/branding/agent-canvas-app.png" width="128" alt="Agent Canvas"></p>
+
 # Agent Canvas Focus
 
 Agent Canvas Focus shows one agent conversation from several angles. When you start Codex or Claude Code, the left window is the real CLI. Activity on the right draws the latest action and explains what that kind of tool does. Below it, Inside breaks that action into pictures. Side windows never submit a prompt or start a second agent.

@@ -247,6 +247,10 @@ class KittyViewTests(unittest.TestCase):
         self.wm.rectangle.return_value = resized
         self.assertTrue(self.windows.place(proc, resized))
         self.assertEqual(self.wm.move.call_count, 2)
+        self.window.change_property.assert_called_once()
+        icon = self.window.change_property.call_args.args[3]
+        self.assertEqual(icon[:2], [128, 128])
+        self.assertEqual(len(icon), 2 + 128 * 128)
         self.assertEqual(self.wm.find_by_pid.call_count, 1)
         self.assertEqual(self.window.get_wm_class.call_count, 3)
         self.assertEqual(self.wm._property.call_count, 3)

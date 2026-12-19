@@ -26,9 +26,9 @@ bundle="$app/Contents"
 icons="build/Focus.iconset"
 mkdir -p "$icons" "$bundle/MacOS" "$bundle/Resources"
 for n in 16 32 128 256 512; do
-    sips -z "$n" "$n" assets/branding/agent-canvas.png --out "$icons/icon_${n}x${n}.png" >/dev/null
+    sips -z "$n" "$n" assets/branding/agent-canvas-app.png --out "$icons/icon_${n}x${n}.png" >/dev/null
     if [[ $n -lt 512 ]]; then
-        sips -z "$((2*n))" "$((2*n))" assets/branding/agent-canvas.png --out "$icons/icon_${n}x${n}@2x.png" >/dev/null
+        sips -z "$((2*n))" "$((2*n))" assets/branding/agent-canvas-app.png --out "$icons/icon_${n}x${n}@2x.png" >/dev/null
     fi
 done
 iconutil -c icns "$icons" -o "$bundle/Resources/Focus.icns"
@@ -39,7 +39,7 @@ if [[ "$PWD" != "$runtime" ]]; then
     # Copy runtime inputs only. Keep unrelated checkout files and sessions out.
     rsync -aR --exclude __pycache__ --exclude '*.log' .venv/ \
         AgentCanvas agent_activity.py layout.py public_feed.py windows.py \
-        LICENSE NOTICE.md requirements.txt assets/branding/agent-canvas.png \
+        LICENSE NOTICE.md requirements.txt assets/branding/agent-canvas-app.png \
         app/focus/*.py app/focus/launch-views app/focus/shellrc.bash \
         mac/launch mac/*.sh mac/*.metal mac/Rails.m mac/Focus.m mac/letters.py \
         mac/requirements.txt mac/Rails.dylib mac/Letters.rgba "$runtime/"
