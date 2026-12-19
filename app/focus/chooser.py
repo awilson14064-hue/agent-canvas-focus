@@ -107,7 +107,7 @@ def row(*widgets):
 
 class Chooser(Gtk.Window):
     def __init__(self):
-        super().__init__(title="Agent Canvas")
+        super().__init__(title="Agent Canvas Focus")
         self.set_name("canvas")
         self.set_position(Gtk.WindowPosition.CENTER)
         self.set_resizable(False)
@@ -126,7 +126,7 @@ class Chooser(Gtk.Window):
                 )
             )
         title = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-        title.add(label("Agent Canvas", "brand"))
+        title.add(label("Agent Canvas Focus", "brand"))
         title.add(label("Talk to your agent on the left. Follow its work on the right."))
         head.add(title)
         box.add(head)
@@ -154,7 +154,10 @@ class Chooser(Gtk.Window):
         box.add(self.updates)
         if missing:
             box.add(label("Missing from PATH and ~/.local/bin   ·   " + ", ".join(missing)))
-        box.add(button("▷   Watch a guided replay", lambda: self.watch("--demo")))
+        box.add(row(
+            button("▷   Watch guided replay", lambda: self.watch("--demo")),
+            button("Open local shell", lambda: self.start(None)),
+        ))
         box.add(Gtk.Separator())
         extra = Gtk.Expander(label="Read-only timeline   ·   Artwork")
         extra.set_name("extra")
@@ -259,12 +262,14 @@ class Chooser(Gtk.Window):
             self.warn("Choose an existing project folder.")
             return
         options = ["--hold"] if self.pin.get_active() else []
-        if Path(path).name == "codex" and self.updates.get_active():
+        if path and Path(path).name == "codex" and self.updates.get_active():
             options.append("--public-updates")
-        self.run_native("--cwd", str(self.folder), *options, "--program", path)
+        if path:
+            options.extend(("--program", path))
+        self.run_native("--cwd", str(self.folder), *options)
 
     def watch(self, *args):
-        self.run_native("--watch", *args)
+        self.run_native("--watch", "--hold", *args)
 
     def run_native(self, *args):
         pack = ["--pack", self.pack] if self.pack else []
