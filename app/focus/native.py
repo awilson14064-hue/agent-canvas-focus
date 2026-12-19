@@ -353,6 +353,7 @@ class Session:
                     "time",
                     "seq",
                     "toolName",
+                    "callDetail",
                     "peer",
                     "durationMs",
                     "exitCode",

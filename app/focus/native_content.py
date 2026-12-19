@@ -12,6 +12,12 @@ from time import localtime, strftime
 from unicodedata import category, east_asian_width
 
 
+if __package__:
+    from .call_context import detail as call_detail
+else:
+    from call_context import detail as call_detail
+
+
 _ACTIONS = {
     "start": ("◆", "Work started"),
     "resume": ("▶", "Work resumed"),
@@ -132,6 +138,7 @@ def _groups(frames):
             and kind in _OPERATIONS
             and kind == groups[-1][0].get("kind")
             and _explicit_tool(frame) == _explicit_tool(groups[-1][0])
+            and call_detail(frame) == call_detail(groups[-1][0])
             and frame.get("peer") == groups[-1][0].get("peer")
         ):
             groups[-1][1] += 1
@@ -193,6 +200,9 @@ def _main(put, snap, frames, w, h, hits=None):
             label = tool
         elif len(label) > limit and f.get("kind") in _OPERATIONS:
             label = _BY_KIND.get(f["kind"], "Check")
+        target = call_detail(f).split(" · ")[-1]
+        if target and target != label and len(label) + 6 < limit:
+            label += "  ·  " + target
         label = short_label(label, limit) + badge
         clock(f, y)
         put(marker, y, symbol, role)
@@ -780,7 +790,7 @@ def _inspection(snap, w, h):
     for i, event in enumerate(frames):
         kind = event.get("kind")
         # Different results must stay independently visible even in a burst.
-        key = (kind, _explicit_tool(event), _peer(event), _evidence(event)[1:])
+        key = (kind, _explicit_tool(event), call_detail(event), _peer(event), _evidence(event)[1:])
         if kind in _OPERATIONS and key == previous:
             groups[-1][1] += 1
             if not groups[-1][2]:
@@ -873,6 +883,8 @@ def _step_row(put, event, count, selected, y, w, snap):
     space = w - x - 4 - len(label)
     if len(note) > space:
         note = result or _peer(event) or elapsed
+    if not note and space >= 6:
+        note = _fit(call_detail(event).split(" · ")[-1], space)
     if note and len(note) <= space:
         put(w - len(note), y, note, tone if result else "dim")
 
@@ -891,7 +903,7 @@ def _details(put, snap, w, h, phase, state, role):
         return
 
     name, glyph, meaning = _inspected(event)
-    meaning = _INSPECT.get(name, ("", meaning))[1]
+    meaning = call_detail(event) or _INSPECT.get(name, ("", meaning))[1]
     _, _, result = _evidence(event)
     if result:
         role = "success" if result == "✓ Success" else "warn"
@@ -1067,11 +1079,13 @@ def _activity(put, snap, frames, w, h, phase, still):
                     put(icon_w + 1, i + (h - len(lines)) // 2, label, "ink" if i else role)
                 return
         explanation = _wrapped(meaning, min(w, 62), 3 if w < 25 and h > 6 else 2)
-        example = (
-            _wrapped("Example  ·  " + _EXAMPLES[name], min(w, 62), 2)
-            if review and h >= 9 and name in _EXAMPLES
-            else []
-        )
+        detail = call_detail(latest) if review or snap.get("health") == "connected" else ""
+        example = []
+        if detail and h >= 8:
+            prefix = "Example · " if snap.get("demo") else ""
+            example = _wrapped(prefix + detail, min(w, 62), 2)
+        elif review and h >= 9 and name in _EXAMPLES:
+            example = _wrapped("Example  ·  " + _EXAMPLES[name], min(w, 62), 2)
         footer = h >= 10 and not example
         gap = int(h >= 8)
         height = max(1, h - len(explanation) - 1 - gap - 2 * footer - len(example))

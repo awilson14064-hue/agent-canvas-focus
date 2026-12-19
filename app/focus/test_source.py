@@ -82,6 +82,39 @@ class CodexSourceTests(unittest.TestCase):
     def kinds(self):
         return [e["kind"] for e in self.source.poll()]
 
+    def test_structured_targets_are_local_and_bounded(self):
+        self.append(
+            item("CommandExecution", "a", parsed_cmd=[dict(type="read", name="/tmp/private/view.py")]),
+            item("FileChange", "e", changes={"src/panel.py": {}, "secret.json": {}}),
+            item("McpToolCall", "b", status="completed", tool="mcp__web__web_fetch",
+                 arguments=json.dumps(dict(url="https://docs.example.org/manual/guide?token=hidden#private"))),
+            item("McpToolCall", "c", status="completed", tool="fetch_pr",
+                 arguments={"repository_full_name": "hidden/focus", "pr_number": 8}),
+            item("McpToolCall", "d", status="completed", tool="unknown",
+                 arguments={"path": "hidden.py"}, result="hidden"),
+        )
+        events = self.source.poll()
+        self.assertEqual([e.get("callDetail") for e in events], [
+            "view.py", "panel.py +1", "web_fetch · docs.example.org/…/guide", "PR · focus #8", None
+        ])
+        for word in ("hidden", "private", "secret", "token"):
+            self.assertNotIn(word, json.dumps(events))
+
+    def test_web_actions_do_not_read_queries_or_results(self):
+        self.append(
+            row("web_search_call", "response_item", status="completed", id="one",
+                action=dict(type="open_page", url="https://example.org/docs#hidden")),
+            item("WebSearch", "one", action=dict(type="open_page", url="https://example.org/docs")),
+            item("WebSearch", "two", action=dict(type="search", query="hidden")),
+            item("WebSearch", "three", action=dict(type="find_in_page", url="https://hidden@site.org")),
+            row("web_search_call", "response_item", status="in_progress", id="four",
+                action=dict(type="open_page", url="https://hidden.org")),
+        )
+        events = self.source.poll()
+        self.assertEqual([e["callDetail"] for e in events],
+                         ["open_page · example.org/docs", "search", "find_in_page"])
+        self.assertNotIn("hidden", json.dumps(events))
+
     def test_only_latest_turn_seeds_new_activity_and_silence_is_silent(self):
         self.append(
             row("task_started", turn_id="old"),

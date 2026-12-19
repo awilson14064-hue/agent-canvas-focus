@@ -79,7 +79,10 @@ def inside(put, snap, w, h, phase):
     if h < 2:
         return
     # Show a conceptual flow, distinct from the recorded facts underneath.
-    top = 2 if h >= 9 else 1
+    detail = art.call_detail(event)
+    top = 2 if h >= 9 or (detail and h >= 5) else 1
+    if detail and top == 2:
+        put(0, 1, art._fit(detail, w), "accent")
     bottom = 2 if h >= 8 else 1 if h >= 6 else 0
     action_diagram.diagram(
         lambda x, y, s, c: put(x, y + top, s, c), event, w, h - top - bottom, phase
@@ -121,6 +124,25 @@ def tabs(data, width):
         x += len(text) + 1
 
 
+def guide_call(data, name):
+    """A selection wins, including when it has no target. Never borrow an older target."""
+    if data.get("review"):
+        event = data["review"]
+        if art._inspected(event)[0] == name:
+            return event, "Selected"
+    if data.get("health") != "connected":
+        return None, ""
+    lesson = data.get("lesson")
+    if lesson and art._inspected(lesson)[0] == name:
+        return lesson, "Learn"
+    for event in reversed(data.get("frames", ())):
+        if event.get("kind") in ("start", "unknown"):
+            break
+        if art._inspected(event)[0] == name:
+            return event, "Latest"
+    return None, ""
+
+
 def draw(put, data, w, h, phase):
     if w <= 0 or h <= 0:
         return
@@ -130,8 +152,21 @@ def draw(put, data, w, h, phase):
         mode = data.get("guide", "card")
         if mode == "grid":
             tool_gallery.grid(put, index, w, h, phase)
-        elif mode == "flow":
-            title = "Example  ·  " + tool_gallery.NAMES[index]
+            return
+        name = tool_gallery.NAMES[index]
+        event, label = guide_call(data, name)
+        detail = art.call_detail(event or {})
+        if detail:
+            if data.get("demo"):
+                label = "Replay example"
+            label += "  ·  " + art._clock(event, data.get("demo")).strip()
+            if event.get("kind") == "warning":
+                label += "  ·  Warning"
+        if mode == "flow":
+            title = (label if detail else "Example") + "  ·  " + name
+            if detail and h >= 3:
+                put(0, h - 1, art._fit(detail, w), "accent")
+                h -= 1
             put(0, 0, art._fit(title, w), "peer")
             action_diagram.diagram(
                 lambda x, y, s, c: put(x, y + 1, s, c),
@@ -141,11 +176,15 @@ def draw(put, data, w, h, phase):
                 phase,
             )
         else:
-            tool_gallery.gallery(put, index, w, h, phase)
+            tool_gallery.gallery(put, index, w, h, phase, label, detail)
         return
     if not data.get("frames") or data["frames"][-1].get("state") != "working":
         phase = 0
-    PANELS[panel][0](put, snapshot(data), w, h, phase)
+    # Keep call targets out of third-party panel snapshots.
+    if panel == "Inside":
+        inside(put, data, w, h, phase)
+    else:
+        PANELS[panel][0](put, snapshot(data), w, h, phase)
 
 
 def hit(data, w, h, x, y):
@@ -181,7 +220,12 @@ class PanelView:
     def present(self, snap):
         selected = (snap.get("review") or {}).get("seq")
         if selected != self.review and selected is not None:
-            self.panel = "Inside"
+            name = art._inspected(snap["review"])[0]
+            if self.panel == "Guide" and name in tool_gallery.NAMES:
+                self.index = tool_gallery.NAMES.index(name)
+                self.guide = "card"
+            else:
+                self.panel = "Inside"
         self.review = selected
         return dict(snap, lower=self.panel, gallery=self.index, guide=self.guide)
 
@@ -228,6 +272,6 @@ class PanelView:
                 else:
                     self.index = (self.index + direction) % tool_gallery.COUNT
                 return ""
-        if key.startswith("review/") or key == "x":
+        if self.panel != "Guide" and (key.startswith("review/") or key == "x"):
             self.panel = "Inside"
         return key

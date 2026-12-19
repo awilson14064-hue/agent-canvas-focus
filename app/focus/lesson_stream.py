@@ -1,9 +1,9 @@
 """Pane-local pacing and click targets for the illustrated Learn view."""
 
 if __package__:
-    from .native_content import _BY_KIND, _OPERATIONS, _explicit_tool
+    from .native_content import _BY_KIND, _OPERATIONS, _explicit_tool, call_detail
 else:
-    from native_content import _BY_KIND, _OPERATIONS, _explicit_tool
+    from native_content import _BY_KIND, _OPERATIONS, _explicit_tool, call_detail
 
 
 _HOLD = 1.6
@@ -87,7 +87,7 @@ class LessonStream:
         if not _operation(latest):
             self._held = None
             return snapshot
-        self._held = {key: latest[key] for key in ("seq", "kind", "state", "time") if key in latest}
+        self._held = {key: latest[key] for key in ("seq", "kind", "state", "time", "callDetail") if key in latest}
         name = _explicit_tool(latest)
         if name:
             self._held["toolName"] = name
@@ -110,14 +110,15 @@ def trail(snapshot, width):
         if event.get("kind") in ("start", "unknown"):
             break
         name = _operation(event)
+        key = (name, call_detail(event))
         if name:
-            if name != previous:
+            if key != previous:
                 if len(groups) == 3:
                     break
                 groups.append([name, 0, event["seq"], False])
             groups[-1][1] += 1
             groups[-1][3] |= event["seq"] == selected
-        previous = name
+        previous = key
 
     groups.reverse()
     for compact in (False, True):

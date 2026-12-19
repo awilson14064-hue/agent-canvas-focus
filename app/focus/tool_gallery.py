@@ -93,7 +93,7 @@ def _caption(text, width, rows):
     return lines
 
 
-def _entry(put, index, w, h, phase):
+def _entry(put, index, w, h, phase, example_allowed=True):
     name = NAMES[index]
     # At 45×10, six rows fit the large icon beside the complete definition
     # and a clearly labeled example. Smaller bodies prioritize the definition.
@@ -105,7 +105,7 @@ def _entry(put, index, w, h, phase):
     width = w - left
     meaning = _caption(_CARDS[name][1], width, h - 1)
     example = _caption(_SAMPLES[name], width, h)
-    show = len(meaning) + len(example) + 2 <= h and width >= 8
+    show = example_allowed and len(meaning) + len(example) + 2 <= h and width >= 8
     remaining = h - 1 - len(meaning) - (1 + len(example) if show else 0)
     gap = 1 if show and remaining >= 1 and h > 6 else 0
     y = (remaining - gap) // 2
@@ -129,13 +129,24 @@ def _entry(put, index, w, h, phase):
             put(left, y, line, "ink")
 
 
-def gallery(put, index, w, h, phase):
+def gallery(put, index, w, h, phase, label="", detail=""):
     """Draw one reference entry and its neighbors. Pass zero phase for stills."""
     if w <= 0 or h <= 0:
         return
     index %= COUNT
     body, tiles, dots = _layout(w, h, index)
-    _entry(put, index, w, body, phase)
+    if detail and body >= 3:
+        # Use the full card width for a page or filename. Keep the same hit map.
+        lines = _wrapped(detail, w, 2 if body >= 6 else 1)
+        rows = 1 + len(lines)
+        _entry(put, index, w, body - rows, phase, example_allowed=False)
+        put(0, body - rows, _fit(label.upper(), w), "peer")
+        if w > len(label) + 2:
+            put(len(label) + 1, body - rows, "─" * (w - len(label) - 1), "dim")
+        for i, line in enumerate(lines):
+            put(0, body - len(lines) + i, line, "accent")
+    else:
+        _entry(put, index, w, body, phase)
     if dots:
         margin = dots[0][0] - 1
         if margin > 0:
