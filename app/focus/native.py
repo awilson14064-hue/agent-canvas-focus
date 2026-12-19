@@ -510,6 +510,11 @@ def border_clock(view, phase):
     )[0]
 
 
+def phi_active(view):
+    inner = view["style"] if view["inner"] == "Match" else view["inner"]
+    return inner == "phi" and view["background"] in ("Flow", "Still")
+
+
 def render_shell(rect, view, targets, phase, pack=None, role="main"):
     import edge_glyphs
     import chase
@@ -552,7 +557,7 @@ def render_shell(rect, view, targets, phase, pack=None, role="main"):
             image = shell_art.composite_field(
                 image, pack.frame(phase, static), mono=mono
             )
-        elif view["background"] in ("Flow", "Still"):
+        elif view["background"] in ("Flow", "Still") and not phi_active(view):
             image = shell_art.field(
                 image,
                 inner,
@@ -607,7 +612,15 @@ def render_shell(rect, view, targets, phase, pack=None, role="main"):
         image = base_frame(border_time)
     if passive:
         image = image.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-    else:
+    if phi_active(view):
+        import phi_scene
+
+        # Phi uses a y-up field with its own phase per pane. Mirror only the
+        # rails above, so the spirals keep their handedness on the right.
+        t = 0 if view["background"] == "Still" else border_clock(view, phase)
+        colors = shell_art._colors(style, state, palette, mono)
+        phi_scene.paint(image, t, role, colors, view["strength"])
+    if not passive:
         dynamics.react(image, view, targets, phase, state, palette)
     if view["wordmark"] != "Off" and (not passive or view["placement"] == "All"):
         image = dynamics.arrangement(
@@ -1175,6 +1188,7 @@ def serve(args, folder, server):
                         for n in pending
                         if side
                         and not distinct
+                        and not phi_active(data)
                         and frame_rect(places[n], True)[2:]
                         == frame_rect(place, True)[2:]
                     ]
