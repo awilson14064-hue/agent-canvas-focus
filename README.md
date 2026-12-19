@@ -2,6 +2,14 @@
 
 Agent Canvas Focus shows one agent conversation from several angles. When you start Codex or Claude Code, the left window is the real CLI. Activity on the right draws the latest action and explains what that kind of tool does. Below it, Inside breaks that action into pictures. Side windows never submit a prompt or start a second agent.
 
+| Platform | Availability | Get started |
+| --- | --- | --- |
+| Linux x86-64 | Portable download | [Install and run](#quick-start-on-linux) |
+| macOS 14+ | Source preview | [Build the Mac app](#build-on-macos-preview) |
+| Windows | Native port in development | [Follow progress](https://github.com/awilson14064-hue/agent-canvas-focus/issues/2) |
+
+All three platforms share one project. The default branch, `main`, contains the integrated source. [Releases](https://github.com/awilson14064-hue/agent-canvas-focus/releases) list packaged downloads. See [how the platforms fit together](CONTRIBUTING.md) or [compare the artwork](parity/).
+
 ![Guided replay showing a file read in the timeline, the Learn illustration and the three steps in Inside](docs/guided-replay.png)
 
 ## Build on macOS (preview)
