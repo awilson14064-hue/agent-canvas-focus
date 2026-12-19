@@ -15,4 +15,4 @@ Actions=Replay;
 
 [Desktop Action Replay]
 Name=Watch a guided replay
-Exec="@LAUNCHER@" --watch --demo
+Exec="@LAUNCHER@" --watch --demo --hold

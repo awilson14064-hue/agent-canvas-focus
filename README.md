@@ -4,7 +4,7 @@ Agent Canvas Focus shows one agent conversation from several angles. When you st
 
 | Platform | Availability | Get started |
 | --- | --- | --- |
-| Linux x86-64 | Portable download | [Install and run](#quick-start-on-linux) |
+| Linux x86-64 | Portable download and OpenGL source preview | [Install and run](#quick-start-on-linux) · [OpenGL setup](linux/) |
 | macOS 14+ | Source preview | [Build the Mac app](#build-on-macos-preview) |
 | Windows | Native port in development | [Follow progress](https://github.com/awilson14064-hue/agent-canvas-focus/issues/2) |
 
@@ -125,7 +125,7 @@ Click any pane to bring the connected windows to the front together. The clicked
 
 ## Motion on slower machines
 
-Studio offers a **Frame limit** of 15, 24 or 30 frames per second. Start at 24. If the machine has little headroom, try 15 or turn motion off. The performance display measures Kitty acknowledgments for the main window. It reports the average delivery rate and the gap that covers 95% of recent frames. For 24 fps the target interval is about 42 ms. Monitor refresh, desktop compositing and background throttling can affect what you see.
+For CPU artwork, Studio offers a **CPU frame limit** of 15, 24 or 30 frames per second. Start at 24. If the machine has little headroom, try 15 or turn motion off. The performance display measures Kitty acknowledgments for the main window. It reports the average delivery rate and the gap that covers 95% of recent frames. For 24 fps the target interval is about 42 ms. Monitor refresh, desktop compositing and background throttling can affect what you see.
 
 Rendering workers keep at most one frame in flight per window. The companion windows share a render when they have the same size and timing. The initial surface is a PNG. When supported, subsequent frames use private RGBA files in the runtime directory. Each window can fall back to PNG independently.
 
