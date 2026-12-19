@@ -29,13 +29,17 @@ _BLOCKS = {
 
 @lru_cache(maxsize=6)
 def _tiles(detail):
-    letters = _RAMPS[detail]
     try:
         font = ImageFont.truetype("DejaVuSansMono.ttf", 10)
     except OSError:
         font = ImageFont.load_default()
+    return glyph_tiles(detail, font)
+
+
+def glyph_tiles(detail, font):
+    """Rasterize a ramp with an explicit font for reproducible GPU atlases."""
     tiles = []
-    for char in letters:
+    for char in _RAMPS[detail]:
         tile = Image.new("L", (7, 12))
         ctx = ImageDraw.Draw(tile)
         left, top, right, bottom = ctx.textbbox((0, 0), char, font=font)

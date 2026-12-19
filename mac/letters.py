@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFont
 
 MAC = Path(__file__).resolve().parent
 sys.path.insert(0, str(MAC.parent / "app" / "focus"))
@@ -35,8 +35,10 @@ def build():
     depth = Image.fromarray(np.clip(np.rint(128 + 2 * sdf), 0, 255).astype("uint8"))
     field = np.asarray(depth.resize(fill.size, Image.Resampling.BILINEAR)).copy()
     # This small corner lies outside the extruded letter bounds.
+    # Use the reference Mac font even if the host has DejaVu installed.
+    font = ImageFont.load_default()
     for i, name in enumerate(("ASCII", "Letters", "Edges")):
-        for j, tile in enumerate(glyphs._tiles(name)):
+        for j, tile in enumerate(glyphs.glyph_tiles(name, font)):
             field[i * 12 : (i + 1) * 12, j * 7 : (j + 1) * 7] = tile
     image = Image.merge("RGBA", (fill, stroke, glow, Image.fromarray(field)))
     (MAC / "Letters.rgba").write_bytes(image.tobytes())
