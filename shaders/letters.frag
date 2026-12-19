@@ -54,7 +54,7 @@ const int lettersBits[52] = int[52](
 );
 float letterMatrix(vec2 uv, float t, float width) {
     vec2 cell = (uv-.5)*vec2(51,25.5)+vec2(25.5,10.5);
-    if (cell.y<0 || cell.y>=21) return 0;
+    if (cell.y<0 || cell.y>=21) return 0.0;
     int x=int(cell.x), y=int(cell.y);
     vec2 d = abs(fract(cell)-.5)-.26;
     float mask = saturate(.5+(.13-length(max(d,vec2(0))))*width/51);
@@ -86,7 +86,7 @@ float letterSolid(vec2 uv, float t) {
     vec3 entry = min(a,b), exit = max(a,b);
     float nearZ = max(entry.x,max(entry.y,entry.z));
     float farZ = min(exit.x,min(exit.y,exit.z));
-    if (nearZ>farZ) return 0;
+    if (nearZ>farZ) return 0.0;
     vec2 scale = .82/vec2(334,167);
     float stepScale = .93/max(.001,length(ray.xy));
     float aa = clamp(207./quad.mark.x,.15,1.1);
@@ -112,7 +112,7 @@ float letterSolid(vec2 uv, float t) {
         }
         z += distance*stepScale;
     }
-    return 0;
+    return 0.0;
 }
 
 float letterPattern(vec2 uv, vec3 m, float t, int effect) {

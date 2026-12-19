@@ -15,7 +15,7 @@ vec2 signal_at(float s,float len,float t,float gap,float rate,float offset,float
     return vec2((.76*light(x/3.6)+.63*wake)*(.93+.17*w+.065*sin(freq*1.79*t+gap)),w);
 }
 float trail(float age,float mode){
-    if(age<0 || age>.285 || mode==0)return 0;
+    if(age<0 || age>.285 || mode==0)return 0.0;
     float u=age/.285;
     float f=pow(1-u,1.35)*smoothstep(0.,.064,u);
     if(mode==1)f*=u<.26||(u>.39&&u<.54)||(u>.71&&u<.81)?1.:.06;
