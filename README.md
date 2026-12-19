@@ -6,11 +6,21 @@ Agent Canvas Focus shows one agent conversation from several angles. When you st
 | --- | --- | --- |
 | Linux x86-64 | Portable download and OpenGL source preview | [Install and run](#quick-start-on-linux) · [OpenGL setup](linux/) |
 | macOS 14+ | Source preview | [Build the Mac app](#build-on-macos-preview) |
-| Windows | Native port in development | [Follow progress](https://github.com/awilson14064-hue/agent-canvas-focus/issues/2) |
+| Windows 11 x64 | Source preview | [Run on Windows](#run-on-windows-preview) |
 
 All three platforms share one project. The default branch, `main`, contains the integrated source. [Releases](https://github.com/awilson14064-hue/agent-canvas-focus/releases) list packaged downloads. See [how the platforms fit together](CONTRIBUTING.md) or [compare the artwork](parity/).
 
 ![Guided replay showing a file read in the timeline, the Learn illustration and the three steps in Inside](docs/guided-replay.png)
+
+## Run on Windows (preview)
+
+Install [uv](https://docs.astral.sh/uv/) or 64-bit Python 3.12 with the Windows Python launcher. In a writable checkout, double-click **AgentCanvas.cmd**. The first run downloads the local runtime and terminal assets. For an offline replay after setup, run this from PowerShell.
+
+```powershell
+.\AgentCanvas.cmd --watch --demo --hold --style phi
+```
+
+The Windows host uses ConPTY for the interactive CLI, three linked Qt windows and the same OpenGL artwork as Linux. **Ctrl+Shift+4** selects Phi from the CLI. See the [Windows guide](win/) for setup, session linking, taskbar placement and tests.
 
 ## Build on macOS (preview)
 

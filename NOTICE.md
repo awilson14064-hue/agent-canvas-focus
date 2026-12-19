@@ -6,4 +6,6 @@ Runtime software is a separate download. Kitty is developed by Kovid Goyal and c
 
 The macOS preview also installs PyObjC and psutil in its local Python environment. Their respective licenses apply. The installer makes a private copy of the user's existing Kitty installation.
 
+The Windows preview downloads PySide6 and Qt WebEngine, pywinpty, pywin32, psutil, ModernGL and their dependencies. The setup helper verifies and extracts xterm.js and its fit add-on with their MIT license files into `.venv/focus-xterm/`. These projects retain their own licenses.
+
 Codex and Claude Code are optional external programs. This project does not distribute those programs, subscriptions, API keys or accounts.

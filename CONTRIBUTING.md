@@ -18,7 +18,7 @@ A merge updates the source in GitHub. An installed app changes when you update o
 | Shared activity, replay and settings | [Focus modules](app/focus/), [layout](layout.py) and [public feed](public_feed.py) |
 | Linux | [Desktop launcher](scripts/agent-canvas-focus), [chooser](app/focus/chooser.py) and [portable runtime](portable/) |
 | macOS | [AppKit and Metal](mac/), [chooser](app/focus/mac_ui.py) and [window management](app/focus/mac_views.py) |
-| Windows port | [Port coordination](https://github.com/awilson14064-hue/agent-canvas-focus/issues/2) for the native terminal and window host |
+| Windows | [Setup and tests](win/), [window host](win/focus.py), [terminal](win/terminal.py) and [session binding](win/live.py) |
 | Graphics | [Shared OpenGL shaders](shaders/), [Metal source](mac/) and [reference frames](parity/) |
 
 Keep terminal input, window APIs and packaging local to each platform. Share the event model, artwork inputs and behavior wherever possible. A useful example is the same 36 values driving the Metal and OpenGL artwork.
