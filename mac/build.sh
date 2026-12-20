@@ -23,11 +23,16 @@ if [[ -e "$app" && ! -f "$app/Contents/Resources/FocusRoot" ]]; then
     exit 1
 fi
 bundle="$app/Contents"
-icons="build/Focus.iconset"
-mkdir -p "$icons" "$bundle/MacOS" "$bundle/Resources"
+mkdir -p build "$bundle/MacOS" "$bundle/Resources"
+# An older 512px checkout must not inherit a previous build's Retina frame.
+stage=$(mktemp -d build/icons.XXXXXXXX)
+trap 'rm -rf "$stage"' EXIT
+icons="$stage/Focus.iconset"
+mkdir "$icons"
+width=$(.venv/bin/python -B -c 'from PIL import Image; print(Image.open("assets/branding/agent-canvas.png").width)')
 for n in 16 32 128 256 512; do
     sips -z "$n" "$n" assets/branding/agent-canvas.png --out "$icons/icon_${n}x${n}.png" >/dev/null
-    if [[ $n -lt 512 ]]; then
+    if [[ $n -lt 512 || $width -ge 1024 ]]; then
         sips -z "$((2*n))" "$((2*n))" assets/branding/agent-canvas.png --out "$icons/icon_${n}x${n}@2x.png" >/dev/null
     fi
 done
@@ -65,4 +70,14 @@ install -m 755 build/Focus "$bundle/MacOS/Focus"
 codesign --force -s - "$app"
 codesign --verify "$app"
 bash mac/terminal.sh
+# In-place updates keep the bundle name and ID. Refresh only these two icons.
+workspace="$HOME/Library/Application Support/Agent Canvas Focus/Terminal.noindex/Agent Canvas Focus.app"
+touch "$app" "$workspace"
+.venv/bin/python -B - "$app" "$workspace" <<'PYTHON'
+import sys
+from AppKit import NSWorkspace
+workspace = NSWorkspace.sharedWorkspace()
+for path in sys.argv[1:]:
+    workspace.noteFileSystemChanged_(path)
+PYTHON
 touch "$runtime/.venv/.focus-ready" .venv/.focus-ready
