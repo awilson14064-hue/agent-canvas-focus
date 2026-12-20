@@ -112,6 +112,21 @@ class LinkedViews(unittest.TestCase):
         self.data["frames"][3] = dict(kind="unknown", seq=3, time=12)
         self.assertNotIn("Read at", self.output())
 
+    def test_page_endings_stay_distinct_in_card_and_flow(self):
+        self.s.index = 10
+        self.update()
+        self.press("panel/Guide")
+        for suffix in ("linux", "macos", "agents"):
+            detail = "WebFetch · docs.example.org/…/getting-started-with-" + suffix
+            self.data["frames"][-1]["callDetail"] = detail
+            for mode in ("card", "flow"):
+                for width, height in ((45, 16), (51, 17), (80, 24)):
+                    with self.subTest(suffix=suffix, mode=mode, width=width):
+                        data = dict(self.data, guide=mode)
+                        rows = draw("progress", data, width, height, 0)
+                        self.assertIn(suffix, "".join(rows))
+                        self.assertIn("docs.example.org", "".join(rows))
+
     def test_missing_target_keeps_call_identity_in_card_and_flow(self):
         feed = Mock()
         feed.poll.return_value = [

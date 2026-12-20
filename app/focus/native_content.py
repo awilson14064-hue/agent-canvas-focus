@@ -155,6 +155,25 @@ def _wrapped(text, width, rows):
     return textwrap.wrap(text, width, max_lines=rows, placeholder="…", break_on_hyphens=False)
 
 
+def target_lines(text, width, rows):
+    """Keep the distinguishing end of a filename or page in narrow panes."""
+    if not text or width < 1 or rows < 1:
+        return []
+    if len(text) <= width:
+        return [text]
+    if rows >= 2:
+        lines = _wrapped(text, width, 2)
+        if lines and text.endswith(lines[-1]):
+            return lines
+        if len(text) <= 2 * width:
+            return [text[:width], text[width:]]
+        return [text[:width], "…" + text[-(width - 1):]] if width > 1 else ["…"]
+    if width < 5:
+        return [_fit(text, width)]
+    left = (width - 1) // 2
+    return [text[:left] + "…" + text[-(width - left - 1):]]
+
+
 def _main(put, snap, frames, w, h, hits=None):
     demo = snap.get("demo")
     groups = _groups(frames)
@@ -1088,7 +1107,7 @@ def _activity(put, snap, frames, w, h, phase, still):
         example = []
         if detail and h >= 8:
             prefix = "Example · " if snap.get("demo") else ""
-            example = _wrapped(prefix + detail, min(w, 62), 2)
+            example = target_lines(prefix + detail, min(w, 62), 2)
         elif review and h >= 9 and name in _EXAMPLES:
             example = _wrapped("Example  ·  " + _EXAMPLES[name], min(w, 62), 2)
         footer = h >= 10 and not example

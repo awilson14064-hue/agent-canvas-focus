@@ -99,7 +99,7 @@ def inside(put, snap, w, h, phase):
     detail = call_lesson.display(name, event)
     top = 2 if h >= 9 or (detail and h >= 5) else 1
     if detail and top == 2:
-        put(0, 1, art._fit(detail, w), "accent")
+        put(0, 1, art.target_lines(detail, w, 1)[0], "accent")
     bottom = 2 if h >= 8 else 1 if h >= 6 else 0
     action_diagram.diagram(
         lambda x, y, s, c: put(x, y + top, s, c), event, w, h - top - bottom, phase
@@ -188,8 +188,10 @@ def draw(put, data, w, h, phase):
         if mode == "flow":
             title = (label if detail else "Example") + "  ·  " + name
             if detail and h >= 3:
-                put(0, h - 1, art._fit(detail, w), "accent")
-                h -= 1
+                lines = art.target_lines(detail, w, 2 if h >= 7 else 1)
+                h -= len(lines)
+                for row, line in enumerate(lines):
+                    put(0, h + row, line, "accent")
             put(0, 0, art._fit(title, w), "peer")
             action_diagram.diagram(
                 lambda x, y, s, c: put(x, y + 1, s, c),
