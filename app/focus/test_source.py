@@ -129,6 +129,55 @@ class CodexSourceTests(unittest.TestCase):
                          ["open_page · example.org/docs", "search", "find_in_page"])
         self.assertNotIn("hidden", json.dumps(events))
 
+    def test_voice_only_close_preserves_the_turn_even_across_polls(self):
+        self.append(row("task_started", turn_id="old"), item("ImageView", "shot"),
+                    row("task_complete", turn_id="old"))
+        self.assertEqual(self.kinds(), ["start", "check", "complete"])
+        self.append(row("realtime_session_started", "realtime_item"),
+                    row("transcript_segment", "realtime_item", text="private"))
+        self.assertEqual(self.kinds(), [])
+        self.append(row("task_started", turn_id="flush"))
+        self.assertEqual(self.kinds(), [])
+        self.append(item("UserMessage", "hidden"),
+                    row("task_complete", turn_id="flush", duration_ms=0, last_agent_message=None),
+                    row("realtime_session_closed", "realtime_item"))
+        self.assertEqual(self.kinds(), [])
+        self.assertEqual(source.CodexSource(SESSION, self.home).poll()[-1]["kind"], "complete")
+        self.source = source.CodexSource(SESSION, self.home)
+        self.assertEqual(self.kinds(), ["start", "check", "complete"])
+        self.append(row("task_started", turn_id="next"))
+        self.assertEqual(self.kinds(), ["start"])
+
+    def test_voice_toggle_during_live_work_preserves_ownership_and_attention(self):
+        self.append(row("task_started", turn_id="active"),
+                    row("realtime_session_started", "realtime_item"),
+                    row("task_started", turn_id="flush"),
+                    row("task_complete", turn_id="flush", duration_ms=0),
+                    row("realtime_session_closed", "realtime_item"),
+                    row("turn_aborted", turn_id="active"))
+        self.assertEqual(self.kinds(), ["start", "attention"])
+
+    def test_voice_real_requests_with_attribution_start_immediately(self):
+        for trigger in ("user", "realtime"):
+            self.append(row("realtime_session_started", "realtime_item"),
+                        row("task_started", turn_id=trigger, turn_attribution={"turn_trigger": trigger}),
+                        item("UserMessage", "handoff"))
+            self.assertEqual(self.kinds(), ["start"])
+            self.append(row("realtime_session_closed", "realtime_item"),
+                        row("task_complete", turn_id=trigger, duration_ms=0))
+            self.assertEqual(self.kinds(), ["complete"])
+
+    def test_legacy_voice_turn_resolves_on_evidence_or_one_more_poll(self):
+        self.append(row("realtime_session_started", "realtime_item"),
+                    row("task_started", turn_id="active"))
+        self.assertEqual(self.kinds(), [])
+        self.assertEqual(self.kinds(), ["start"])
+        self.append(row("task_started", turn_id="next"), item("ImageView", "shot"))
+        self.assertEqual(self.kinds(), ["start", "check"])
+        self.append(row("task_started", turn_id="error"),
+                    row("task_complete", turn_id="error", duration_ms=0, error=True))
+        self.assertEqual(self.kinds(), ["start", "attention"])
+
     def test_only_latest_turn_seeds_new_activity_and_silence_is_silent(self):
         self.append(
             row("task_started", turn_id="old"),

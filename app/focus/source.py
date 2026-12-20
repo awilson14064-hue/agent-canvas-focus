@@ -271,24 +271,26 @@ def _remember(cache, key, value, limit):
         cache.popitem(last=False)
 
 
+_LIFECYCLE = ("task_started", "task_complete", "turn_aborted", "task_cancelled", "error", "stream_error")
+_LIFECYCLE_TAGS = tuple(f'"{name}"'.encode() for name in _LIFECYCLE)
+
+
+def _voice_marker(head):
+    return b'"realtime_item"' in head and (
+        b'"realtime_session_started"' in head or b'"realtime_session_closed"' in head
+    )
+
+
 def _eligible(line):
     # Gate on the structured envelope before decoding. In particular, never
     # inspect tool outputs or user messages to infer what someone is doing.
     head = line[:1024]
+    if _voice_marker(head):
+        return True
     if b'"event_msg"' in head:
         if b'"item_completed"' in head:
             return bool(_ITEM.search(head))
-        return any(
-            tag in head
-            for tag in (
-                b'"task_started"',
-                b'"task_complete"',
-                b'"turn_aborted"',
-                b'"task_cancelled"',
-                b'"error"',
-                b'"stream_error"',
-            )
-        )
+        return any(tag in head for tag in _LIFECYCLE_TAGS)
     if b'"response_item"' in head:
         if b'"web_search_call"' in head:
             return True
@@ -317,6 +319,8 @@ class CodexSource:
     def _reset(self, stream, size):
         self._calls = OrderedDict()
         self._turn = None
+        self._voice = False
+        self._possible_flush = None
         self._inherited = False
         stream.seek(0)
         first = stream.readline(256 * 1024)
@@ -330,6 +334,36 @@ class CodexSource:
         self._offset = max(0, size - _STARTUP)
         stream.seek(max(0, self._offset - 1))
         self._discard = self._offset > 0 and stream.read(1) != b"\n"
+
+    def _events(self, row):
+        """Coalesce Codex voice bookkeeping before it can reset the timeline.
+
+        Real voice requests have turn attribution, even when a transcript
+        handoff arrives in the same turn. Never read the transcript itself.
+        """
+        p = row["payload"]
+        if p.get("thread_id") not in (None, self.session):
+            return
+        typ, turn = p.get("type"), p.get("turn_id")
+        if row["type"] == "realtime_item":
+            if not self._inherited and typ in ("realtime_session_started", "realtime_session_closed"):
+                self._voice = typ == "realtime_session_started"
+            return
+        if self._possible_flush:
+            pending, ident = self._possible_flush
+            self._possible_flush = None
+            if (row["type"] == "event_msg" and typ == "task_complete" and turn == ident
+                    and type(p.get("duration_ms")) is int and p["duration_ms"] == 0
+                    and not p.get("error") and not p.get("last_agent_message")):
+                return
+            yield pending, ident
+        event = self._decode(row)
+        if event:
+            if (self._voice and event["kind"] == "start" and isinstance(turn, str)
+                    and turn and not p.get("turn_attribution")):
+                self._possible_flush = event, turn
+            else:
+                yield event, turn
 
     def _decode(self, row):
         p = row["payload"]
@@ -474,37 +508,22 @@ class CodexSource:
             if drop or discard:
                 continue
             header = line[:512]
-            if b'"event_msg"' not in header or not any(
-                token in header
-                for token in (
-                    b'"task_started"',
-                    b'"task_complete"',
-                    b'"turn_aborted"',
-                    b'"task_cancelled"',
-                    b'"error"',
-                    b'"stream_error"',
-                )
+            if not _voice_marker(header) and (
+                b'"event_msg"' not in header or not any(t in header for t in _LIFECYCLE_TAGS)
             ):
                 continue
             try:
                 row = json.loads(line)
-                if row.get("type") != "event_msg" or row["payload"].get("type") not in (
-                    "task_started",
-                    "task_complete",
-                    "turn_aborted",
-                    "task_cancelled",
-                    "error",
-                    "stream_error",
+                if row.get("type") != "realtime_item" and (
+                    row.get("type") != "event_msg" or row["payload"].get("type") not in _LIFECYCLE
                 ):
                     continue
-                event = self._decode(row)
-                if not event:
-                    continue
-                if event["kind"] == "start":
-                    start, status = event, None
-                    self._turn = row["payload"].get("turn_id")
-                elif event["kind"] in ("complete", "attention"):
-                    status = event
+                for event, turn in self._events(row):
+                    if event["kind"] == "start":
+                        start, status = event, None
+                        self._turn = turn
+                    elif event["kind"] in ("complete", "attention"):
+                        status = event
             except (AttributeError, KeyError, ValueError, TypeError, OverflowError, RecursionError):
                 continue
         return start, status
@@ -530,7 +549,10 @@ class CodexSource:
         stream.seek(self._offset)
         end = min(info.st_size, self._offset + (_STARTUP if startup else _READ))
         events = deque(maxlen=_BATCH)
-        while stream.tell() < end and (startup or len(events) < _BATCH):
+        # An older provider may omit attribution even for genuine work.
+        # Allow one additional poll for a split start/completion pair.
+        deferred = self._possible_flush
+        while stream.tell() < end and (startup or len(events) + bool(self._possible_flush) < _BATCH):
             line = stream.readline(min(_READ, end - stream.tell()))
             if not line:
                 raise OSError("Rollout changed during observation")
@@ -546,21 +568,26 @@ class CodexSource:
             if not _eligible(line):
                 continue
             try:
-                row = json.loads(line)
-                event = self._decode(row)
+                for event, turn in self._events(json.loads(line)):
+                    if event["id"] in self._seen:
+                        continue
+                    _remember(self._seen, event["id"], True, 512)
+                    if event["kind"] == "start":
+                        self._turn = turn
+                        self._calls.clear()
+                        if startup:
+                            events.clear()
+                            start, status = event, None
+                    elif event["kind"] in ("attention", "complete"):
+                        status = event
+                    events.append(event)
             except (AttributeError, KeyError, ValueError, TypeError, OverflowError, RecursionError):
                 continue
-            if not event or event["id"] in self._seen:
-                continue
+        if deferred and deferred is self._possible_flush and stream.tell() == info.st_size:
+            event, self._turn = deferred
+            self._possible_flush = None
+            self._calls.clear()
             _remember(self._seen, event["id"], True, 512)
-            if event["kind"] == "start":
-                self._turn = row["payload"].get("turn_id")
-                self._calls.clear()
-                if startup:
-                    events.clear()
-                    start, status = event, None
-            elif event["kind"] in ("attention", "complete"):
-                status = event
             events.append(event)
         self._offset = stream.tell()
         self._anchor = feed._anchor(stream, self._offset)
