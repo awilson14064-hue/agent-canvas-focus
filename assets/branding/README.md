@@ -2,7 +2,11 @@
 
 <img src="agent-canvas.png" width="128" alt="One terminal connected to two smaller terminal windows">
 
-**Start with the [vector master](agent-canvas.svg).** Its terminal connects to two stacked windows with right-angle branches. Use this SVG for large artwork. GitHub, Linux and the Mac build use the [1024 px export](agent-canvas.png). The [Windows ICO](agent-canvas.ico) contains 11 sizes generated from that PNG. Files with the older `-app` suffix are retired.
+**Edit only the [vector master](agent-canvas.svg).** Three grayscale prompts share one medium-weight frame style and two rounded, right-angle connections. GitHub, Linux and the Mac build use the [1024 px export](agent-canvas.png). The [Windows ICO](agent-canvas.ico) contains 11 sizes made from that same PNG. Files with the older `-app` suffix are retired.
+
+## Follow a change across machines
+
+Use one branch and one pull request for the whole logo decision. One machine edits the SVG. The others check the same commit and report their platform, revision and any differences on the pull request. Push revisions to the same branch. Keep experiments out of the final tree and squash the review commits when merging.
 
 ## Make one change
 
@@ -14,10 +18,16 @@ git pull --ff-only origin main
 git switch -c shared/icon-update
 ```
 
-Edit the SVG and export it at 1024 × 1024 with transparency. For example, with an SVG-enabled FFmpeg build run `ffmpeg -y -i assets/branding/agent-canvas.svg -frames:v 1 assets/branding/agent-canvas.png`. With Python and Pillow installed, run these commands at the project root. On systems that use `python3`, substitute that command for `python`.
+Edit the SVG using paths and shapes. Convert lettering to outlines to avoid font differences. In a Python environment for artwork, install the export tools once. App users do not need the renderer.
 
 ```sh
-python scripts/sync_icon.py
+python -m pip install Pillow resvg-py==0.5.0
+```
+
+Run these from the project root. Use `python3` if required. The first command rebuilds both desktop formats. The tests compare the PNG pixels with the SVG and every Windows size with the PNG.
+
+```sh
+python scripts/sync_icon.py --from-svg
 python -m unittest discover -s tests -p test_branding.py
 git add assets/branding/agent-canvas.svg assets/branding/agent-canvas.png assets/branding/agent-canvas.ico
 git diff --cached --stat

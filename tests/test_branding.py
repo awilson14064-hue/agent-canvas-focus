@@ -1,4 +1,6 @@
 """Run from any desktop to detect inconsistent logo sources before packaging."""
+from importlib.util import find_spec
+from io import BytesIO
 import sys
 import unittest
 from pathlib import Path
@@ -7,7 +9,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from sync_icon import SOURCE, SIZES
+from sync_icon import SOURCE, SIZES, render
 
 
 class BrandingTests(unittest.TestCase):
@@ -24,6 +26,16 @@ class BrandingTests(unittest.TestCase):
         if (ROOT / "AgentCanvas.cmd").exists():
             text = (ROOT / "win/branding.py").read_text(encoding="utf-8")
             self.assertIn(source.replace(".png", ".ico"), text)
+
+    @unittest.skipUnless(find_spec("resvg_py"), "Install resvg-py to check SVG export")
+    def test_png_matches_master(self):
+        png = render(SOURCE.with_suffix(".svg"))
+        with Image.open(BytesIO(png)) as expected, Image.open(SOURCE) as actual:
+            self.assertEqual(actual.size, (1024, 1024))
+            self.assertTrue(
+                actual.convert("RGBA").tobytes() == expected.convert("RGBA").tobytes(),
+                "Refresh both exports with python scripts/sync_icon.py --from-svg",
+            )
 
     def test_windows_frames_match_png(self):
         with Image.open(SOURCE) as src, Image.open(SOURCE.with_suffix(".ico")) as ico:

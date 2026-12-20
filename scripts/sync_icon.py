@@ -1,4 +1,5 @@
-"""Build the Windows icon from the same PNG used for Linux, macOS and GitHub."""
+"""Generate shared desktop exports. Only SVG authors need resvg-py."""
+import argparse
 from pathlib import Path
 
 from PIL import Image
@@ -17,5 +18,24 @@ def build(source=SOURCE):
     return output
 
 
+def render(master):
+    import resvg_py
+
+    return resvg_py.svg_to_bytes(
+        svg_string=master.read_text(encoding="utf-8"), skip_system_fonts=True,
+        width=1024, height=1024,
+    )
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--from-svg", action="store_true",
+                        help="Regenerate the shared PNG from the vector master first")
+    if parser.parse_args().from_svg:
+        try:
+            png = render(SOURCE.with_suffix(".svg"))
+        except ModuleNotFoundError:
+            parser.error("SVG export requires resvg-py. See assets/branding/README.md")
+        SOURCE.write_bytes(png)
+        print(SOURCE)
     print(build())
