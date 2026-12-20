@@ -182,6 +182,28 @@ def _command_name(item):
     return "Shell"
 
 
+def _read_request(item):
+    """A single, corroborated CLI read. Never forward the shell text."""
+    argv = item.get("argv", item.get("command"))
+    parsed = item.get("parsed_cmd")
+    if not (isinstance(argv, list) and len(argv) == 3 and
+            isinstance(parsed, list) and len(parsed) == 1 and
+            isinstance(parsed[0], dict) and parsed[0].get("type") == "unknown"
+            and _shell_label(argv, parsed) == "Read"):
+        return ""
+    match = re.fullmatch(
+        r"(?:cat|sed -n '([1-9][0-9]{0,6}),([1-9][0-9]{0,6})p') ([a-zA-Z0-9_./-]+)",
+        argv[2],
+    )
+    if not match:
+        return ""
+    start, end, path = match.groups()
+    leaf = call_context.filename(path)
+    if leaf and start and int(start) <= int(end):
+        return f"{leaf} L{start}-{end}"
+    return leaf
+
+
 def _operation(item):
     name = item.get("tool")
     if isinstance(name, dict):
@@ -404,6 +426,8 @@ class CodexSource:
         if label:
             event["toolName"] = label
             detail = call_context.codex(item, label, _operation(item))
+            if not detail and kind == "CommandExecution" and label == "Read":
+                detail = _read_request(item)
             if detail:
                 event["callDetail"] = detail
         event.update(_receipt(item))

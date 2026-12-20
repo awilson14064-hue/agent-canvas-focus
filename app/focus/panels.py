@@ -6,9 +6,9 @@ Neither receives a PTY, raw provider messages, commands, or file names.
 """
 
 if __package__:
-    from . import action_diagram, native_content as art, step_map, tool_gallery
+    from . import action_diagram, call_lesson, native_content as art, step_map, tool_gallery
 else:
-    import action_diagram, native_content as art, step_map, tool_gallery
+    import action_diagram, call_lesson, native_content as art, step_map, tool_gallery
 
 _FIELDS = ("kind", "state", "time", "seq", "toolName", "peer", "durationMs", "exitCode", "outcome")
 
@@ -55,6 +55,23 @@ def focus(snap):
     return latest, "Latest"
 
 
+def earlier_reference(data, event, lesson):
+    """Name matches are evidence of a repeated label, not of identical paths."""
+    if not lesson or not lesson.filename or type(event.get("seq")) is not int:
+        return ""
+    for prior in reversed(data.get("frames", ())):
+        if prior.get("kind") in ("start", "unknown"):
+            break
+        if type(prior.get("seq")) is not int or prior["seq"] >= event["seq"]:
+            continue
+        name = art._inspected(prior)[0]
+        other = call_lesson.explain(name, prior)
+        if other and other.filename == lesson.filename:
+            stamp = art._clock(prior, data.get("demo")).strip()
+            return f"Same filename  ·  {name} at {stamp}"
+    return ""
+
+
 def inside(put, snap, w, h, phase):
     event, label = focus(snap)
 
@@ -79,7 +96,7 @@ def inside(put, snap, w, h, phase):
     if h < 2:
         return
     # Show a conceptual flow, distinct from the recorded facts underneath.
-    detail = art.call_detail(event)
+    detail = call_lesson.display(name, event)
     top = 2 if h >= 9 or (detail and h >= 5) else 1
     if detail and top == 2:
         put(0, 1, art._fit(detail, w), "accent")
@@ -91,7 +108,13 @@ def inside(put, snap, w, h, phase):
         return
     elapsed, code, result = art._evidence(event)
     facts = [v for v in (elapsed, "exit " + code if code else "", result) if v]
-    caption = "   ·   ".join(facts) or art._route(event) or "How it works"
+    lesson = call_lesson.explain(name, event)
+    earlier = earlier_reference(snap, event, lesson)
+    caption = "   ·   ".join(facts) or art._route(event) or earlier
+    if not caption:
+        caption = lesson.meaning if lesson else "How it works"
+    elif bottom == 2 and earlier and caption != earlier:
+        center(h - 2, earlier, "dim")
     center(h - 1, caption, "warn" if event.get("outcome") == "failed" else "ink")
 
 
@@ -155,18 +178,7 @@ def draw(put, data, w, h, phase):
             return
         name = tool_gallery.NAMES[index]
         event, label = guide_call(data, name)
-        detail = art.call_detail(event or {})
-        # Provider labels can contain just the operation when a target
-        # was withheld. Keep that operation visible alongside the gap.
-        if event and event.get("toolName") in (
-            "Read", "Edit", "List files", "View image", "Web fetch", "Git", "Test"
-        ):
-            if not detail:
-                detail = "Target unavailable"
-            elif detail.isidentifier():
-                # Bare operation names contain no filename extension, host
-                # or separator. A reported Git action such as "git diff" stands alone.
-                detail += " · Target unavailable"
+        detail = call_lesson.display(name, event or {})
         if detail:
             if data.get("demo"):
                 label = "Replay example"
@@ -181,13 +193,15 @@ def draw(put, data, w, h, phase):
             put(0, 0, art._fit(title, w), "peer")
             action_diagram.diagram(
                 lambda x, y, s, c: put(x, y + 1, s, c),
-                tool_gallery.event_for(index),
+                event if detail else tool_gallery.event_for(index),
                 w,
                 h - 1,
                 phase,
             )
         else:
-            tool_gallery.gallery(put, index, w, h, phase, label, detail)
+            lesson = call_lesson.explain(name, event or {})
+            meaning = lesson.meaning if lesson else ""
+            tool_gallery.gallery(put, index, w, h, phase, label, detail, meaning)
         return
     if not data.get("frames") or data["frames"][-1].get("state") != "working":
         phase = 0
