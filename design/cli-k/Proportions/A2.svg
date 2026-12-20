@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 128 128" role="img" aria-label="Terminal connected to two stacked windows with cursors">
+<rect x="4" y="4" width="120" height="120" rx="27" fill="#101e31"/>
+<g fill="none" stroke="#78e6f4" stroke-width="4">
+  <path d="M64 64H76 M88 40H81Q76 40 76 45V83Q76 88 81 88H88" stroke-width="3"/>
+  <rect x="16" y="24" width="48" height="80" rx="9"/>
+  <rect x="88" y="24" width="24" height="32" rx="6"/>
+  <rect x="88" y="72" width="24" height="32" rx="6" stroke="#b99afa"/>
+  <g stroke="#effbff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 55l9 9-9 9 M44 73h9"/>
+    <path d="M96 45h8 M96 93h8" stroke-width="3"/>
+  </g>
+</g>
+</svg>

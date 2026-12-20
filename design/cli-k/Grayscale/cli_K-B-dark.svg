@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1354" height="512" viewBox="0 0 338.506 128" role="img" aria-label="cli_K — URW Gothic Demi">
+<rect x="4" y="4" width="120" height="120" rx="27" fill="#202020"/>
+<g fill="none" stroke="#d8d8d8" stroke-width="5.5">
+  <path d="M64 64H76 M88 40H81Q76 40 76 45V83Q76 88 81 88H88" stroke="#aaaaaa" stroke-width="4.5"/>
+  <rect x="16" y="24" width="48" height="80" rx="9"/>
+  <rect x="88" y="24" width="24" height="32" rx="6"/>
+  <rect x="88" y="72" width="24" height="32" rx="6"/>
+  <g stroke="#fafafa" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M34 52L47 64 34 76"/>
+    <path d="M97 34L103.5 40 97 46 M97 82L103.5 88 97 94" stroke-width="3.75"/>
+  </g>
+</g><g transform="translate(152.000 26.000) scale(0.851988)"><g color="#f8f8f8" fill="#f8f8f8"><path d="M42.09 55.7C38.8 60.81 35 63 29.5 63C20.3 63 13.41 55.81 13.41 46.11C13.41 36.31 19.91 29.41 29.2 29.41C35.2 29.41 39.41 31.91 42.09 37L57.09 37C55.2 31.41 53.41 28.5 49.59 25C44.2 20 36.91 17.2 29.2 17.2C12.8 17.2 0 29.91 0 46.2C0 62.31 13.2 75.2 29.59 75.2C42.59 75.2 52.5 68.11 57.09 55.7ZM66.41 73.91L79.7 73.91L79.7 0L66.41 0ZM90.41 73.91L103.7 73.91L103.7 18.5L90.41 18.5ZM90.41 12.5L103.7 12.5L103.7 0L90.41 0ZM109 80.2L109 89.2L159 89.2L159 80.2ZM165.8 73.91L179.5 73.91L179.5 41.41L202.41 73.91L218.91 73.91L191.09 36.31L218.91 0L202.41 0L179.5 31.91L179.5 0L165.8 0ZM221 73.91"/></g></g>
+</svg>

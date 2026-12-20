@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1508" height="512" viewBox="0 0 377.039 128" role="img" aria-label="cli_K — Custom rounded">
+<rect x="4" y="4" width="120" height="120" rx="27" fill="#202020"/>
+<g fill="none" stroke="#d8d8d8" stroke-width="5.5">
+  <path d="M64 64H76 M88 40H81Q76 40 76 45V83Q76 88 81 88H88" stroke="#aaaaaa" stroke-width="4.5"/>
+  <rect x="16" y="24" width="48" height="80" rx="9"/>
+  <rect x="88" y="24" width="24" height="32" rx="6"/>
+  <rect x="88" y="72" width="24" height="32" rx="6"/>
+  <g stroke="#fafafa" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M34 52L47 64 34 76"/>
+    <path d="M97 34L103.5 40 97 46 M97 82L103.5 88 97 94" stroke-width="3.75"/>
+  </g>
+</g><g transform="translate(152.000 26.000) scale(0.987013)"><g color="#f8f8f8" fill="#f8f8f8"><g stroke="currentColor" fill="none" stroke-width="10" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M37 29C24 17 5 26 5 43S24 68 37 56 M55 5V50Q55 62 67 62H74 M91 25H102V62 M89 62H115 M134 72H166 M187 6V62 M221 6L187 40 M202 25L223 62"/>
+ <circle fill="currentColor" stroke="none" cx="102" cy="6" r="6"/></g></g></g>
+</svg>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="638" viewBox="0 0 1200 638"><rect width="1200" height="638" fill="#080f1b"/><text x="54" y="53" font-family="DejaVu Sans" font-size="15" font-weight="700" fill="#78e6f4">AGENT CANVAS FOCUS     /     IDENTITY STUDY     02</text><text x="935" y="53" font-family="DejaVu Sans" font-size="15" font-weight="500" fill="#aabed1">DESIGN REVIEW</text><g transform="translate(90 107) scale(1.95)"><rect width="128" height="128" rx="28" fill="#101e31"/>
+<g fill="none" stroke="#78e6f4" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+<path d="M89 37 63 64 89 91"/>
+<rect x="14" y="24" width="49" height="80" rx="9"/>
+<rect x="89" y="21" width="25" height="32" rx="7"/>
+<rect x="89" y="75" width="25" height="32" rx="7" stroke="#b99afa"/>
+<path d="M26 55 35 64 26 73 M43 73H51" stroke="#effbff"/></g></g><g transform="translate(442 132) scale(2.66)"><g fill="none" stroke="#78e6f4" stroke-width="9" stroke-linejoin="round">
+ <path d="M36 31C24 18 5 26 5 43S24 68 36 55 M46 5H59V50Q59 62 71 62H78 M88 26H101V62 M87 62H116"/>
+ <circle fill="#78e6f4" stroke="none" cx="101" cy="7" r="5.6"/>
+ <path stroke="#b99afa" d="M125 69H164"/>
+ <path stroke="#effbff" d="M178 4V66 M217 5L179 39 M193 27L219 65"/></g></g><text x="448" y="387" font-family="DejaVu Sans" font-size="21" font-weight="500" fill="#effbff">The cursor leads into the K. Its two arms link the windows.</text><path stroke="#29394b" d="M54 438H1146 M54 638H1146"/><g transform="translate(64 474) scale(1.06)"><g fill="none" stroke="#78e6f4" stroke-width="9" stroke-linejoin="round">
+ <path d="M36 31C24 18 5 26 5 43S24 68 36 55 M46 5H59V50Q59 62 71 62H78 M88 26H101V62 M87 62H116"/>
+ <circle fill="#78e6f4" stroke="none" cx="101" cy="7" r="5.6"/>
+ <path stroke="#b99afa" d="M125 69H164"/>
+ <path stroke="#effbff" d="M178 4V66 M217 5L179 39 M193 27L219 65"/></g></g><text x="64" y="601" font-family="DejaVu Sans" font-size="18" font-weight="500" fill="#78e6f4">01    Cursor</text><g transform="translate(442 474) scale(1.06)"><g fill="none" stroke="#78e6f4" stroke-width="9" stroke-linejoin="round">
+ <path d="M36 31C24 18 5 26 5 43S24 68 36 55 M46 5H59V50Q59 62 71 62H78 M88 26H101V62 M87 62H116"/>
+ <circle fill="#78e6f4" stroke="none" cx="101" cy="7" r="5.6"/>
+ <path stroke="#b99afa" d="M128 23L151 43 128 63"/>
+ <path stroke="#effbff" d="M178 4V66 M217 5L179 39 M193 27L219 65"/></g></g><text x="442" y="601" font-family="DejaVu Sans" font-size="18" font-weight="500" fill="#aabed1">02    Prompt</text><g transform="translate(820 474) scale(1.06)"><g fill="none" stroke="#78e6f4" stroke-width="9" stroke-linejoin="round">
+ <path d="M36 31C24 18 5 26 5 43S24 68 36 55 M46 5H59V50Q59 62 71 62H78 M88 26H101V62 M87 62H116"/>
+ <circle fill="#78e6f4" stroke="none" cx="101" cy="7" r="5.6"/>
+ <path stroke="#b99afa" d="M132 20V66 M151 20V66"/>
+ <path stroke="#effbff" d="M178 4V66 M217 5L179 39 M193 27L219 65"/></g></g><text x="820" y="601" font-family="DejaVu Sans" font-size="18" font-weight="500" fill="#aabed1">03    Parallel bars</text></svg>

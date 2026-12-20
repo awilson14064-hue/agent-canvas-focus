@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="880" viewBox="0 0 1200 880" role="img" aria-label="CLIK linked terminals">
+<rect width="1200" height="880" fill="#f4f6f7"/><g transform="translate(48,34) scale(0.82)"><rect x="4" y="4" width="120" height="120" rx="27" fill="#101e31"/>
+<g stroke-linecap="round" stroke-linejoin="round" fill="none">
+  <path stroke="#78e6f4" stroke-width="4.5" d="M69 64h9 M88 42h-5a5 5 0 0 0-5 5v34a5 5 0 0 0 5 5h5"/>
+  <rect x="17" y="25" width="52" height="78" rx="9" stroke="#78e6f4" stroke-width="5.5"/>
+  <rect x="88" y="25" width="24" height="34" rx="7" stroke="#78e6f4" stroke-width="5.5"/>
+  <rect x="88" y="69" width="24" height="34" rx="7" stroke="#b99afa" stroke-width="5.5"/>
+  <path d="M30 55l10 9-10 9 M48 73h9" stroke="#effbff" stroke-width="5.5"/>
+</g></g><g transform="translate(169,53) scale(0.96)"><g fill="none" stroke="#101e31" stroke-width="10" stroke-linejoin="round" stroke-linecap="square">
+    <path d="M49 17C42 10 37 8 29 8C13 8 6 20 6 35S13 62 29 62Q42 62 50 53"/>
+    <path d="M71 9V61H103 M124 9V61 M149 9V61 M181 9L151 39 M164 27L184 61"/>
+    </g></g><text x="776" y="95" font-family="DejaVu Sans Mono" font-size="20" fill="#354d62" letter-spacing="1">COMMAND LINE INTEGRATION</text><path d="M52 166H1148" stroke="#b4c1c9"/><text x="60" y="216" font-family="DejaVu Sans Mono" font-size="18" fill="#52667a" letter-spacing="1">01   ORIGINAL</text><text x="450" y="216" font-family="DejaVu Sans Mono" font-size="18" fill="#52667a" letter-spacing="1">02   PROPOSED</text><text x="841" y="216" font-family="DejaVu Sans Mono" font-size="18" fill="#52667a" letter-spacing="1">03   ONE INK</text><g transform="translate(55,246) scale(2.42)">
+  <title id="title">Agent Canvas</title>
+  <desc id="desc">A cyan director terminal connects to two smaller cyan and violet agent terminals on a dark rounded tile.</desc>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#192a3e"/>
+      <stop offset="1" stop-color="#0c1322"/>
+    </linearGradient>
+    <linearGradient id="director" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#203f54"/>
+      <stop offset="1" stop-color="#142a3c"/>
+    </linearGradient>
+    <linearGradient id="cyan" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#9cf5ff"/>
+      <stop offset="1" stop-color="#42c8e6"/>
+    </linearGradient>
+    <linearGradient id="violet" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#d1b4ff"/>
+      <stop offset="1" stop-color="#9f7cec"/>
+    </linearGradient>
+  </defs>
+  <!-- Editable 128-unit construction grid; no raster images or font dependencies. -->
+  <rect x="5" y="5" width="118" height="118" rx="26" fill="url(#tile)" stroke="#31485e" stroke-width="1.5"/>
+  <path d="M28 15h72" fill="none" stroke="#53718e" stroke-width="1.5" stroke-linecap="round" opacity=".4"/>
+  <!-- The director and its two independent peers mirror the working cluster. -->
+  <g fill="none" stroke="#7b9fc8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M72 64h7V43h7"/>
+    <path d="M79 64v22h7"/>
+  </g>
+  <circle cx="79" cy="64" r="2.5" fill="#b1cce9"/>
+  <rect x="17" y="25" width="55" height="78" rx="8" fill="url(#director)" stroke="url(#cyan)" stroke-width="3"/>
+  <path d="M20 39h49" stroke="#53889e" stroke-width="1.5" opacity=".65"/>
+  <g fill="#8ce5f3">
+    <circle cx="26" cy="32" r="1.5"/>
+    <circle cx="32" cy="32" r="1.5" opacity=".6"/>
+    <circle cx="38" cy="32" r="1.5" opacity=".3"/>
+  </g>
+  <path d="m29 51 9 8-9 8m17 0h12" fill="none" stroke="#defaff" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <g stroke="#66c8dd" stroke-width="2" stroke-linecap="round">
+    <path d="M29 82h28" opacity=".55"/>
+    <path d="M29 90h17" opacity=".28"/>
+  </g>
+  <rect x="86" y="25" width="25" height="35" rx="6" fill="#19394a" stroke="url(#cyan)" stroke-width="2.5"/>
+  <path d="m94 36 5 6-5 6" fill="none" stroke="#d4f7ff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="86" y="68" width="25" height="35" rx="6" fill="#2c2847" stroke="url(#violet)" stroke-width="2.5"/>
+  <path d="m94 79 5 6-5 6" fill="none" stroke="#eee1ff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+</g><g transform="translate(445,246) scale(2.42)"><rect x="4" y="4" width="120" height="120" rx="27" fill="#101e31"/>
+<g stroke-linecap="round" stroke-linejoin="round" fill="none">
+  <path stroke="#78e6f4" stroke-width="4.5" d="M69 64h9 M88 42h-5a5 5 0 0 0-5 5v34a5 5 0 0 0 5 5h5"/>
+  <rect x="17" y="25" width="52" height="78" rx="9" stroke="#78e6f4" stroke-width="5.5"/>
+  <rect x="88" y="25" width="24" height="34" rx="7" stroke="#78e6f4" stroke-width="5.5"/>
+  <rect x="88" y="69" width="24" height="34" rx="7" stroke="#b99afa" stroke-width="5.5"/>
+  <path d="M30 55l10 9-10 9 M48 73h9" stroke="#effbff" stroke-width="5.5"/>
+</g></g><g transform="translate(834,246) scale(2.42)">
+<g stroke-linecap="round" stroke-linejoin="round" fill="none">
+  <path stroke="#101e31" stroke-width="4.5" d="M69 64h9 M88 42h-5a5 5 0 0 0-5 5v34a5 5 0 0 0 5 5h5"/>
+  <rect x="17" y="25" width="52" height="78" rx="9" stroke="#101e31" stroke-width="5.5"/>
+  <rect x="88" y="25" width="24" height="34" rx="7" stroke="#101e31" stroke-width="5.5"/>
+  <rect x="88" y="69" width="24" height="34" rx="7" stroke="#101e31" stroke-width="5.5"/>
+  <path d="M30 55l10 9-10 9 M48 73h9" stroke="#101e31" stroke-width="5.5"/>
+</g></g><rect x="0" y="606" width="1200" height="274" fill="#101e31"/><text x="60" y="665" font-family="DejaVu Sans Mono" font-size="18" fill="#8eb6c9" letter-spacing="1">CLIK   /   REVERSED</text><text x="640" y="665" font-family="DejaVu Sans Mono" font-size="18" fill="#8eb6c9" letter-spacing="1">DESKTOP   /   ACTUAL PIXELS</text><g transform="translate(40,692) scale(1.15)">
+<g stroke-linecap="round" stroke-linejoin="round" fill="none">
+  <path stroke="#ffffff" stroke-width="4.5" d="M69 64h9 M88 42h-5a5 5 0 0 0-5 5v34a5 5 0 0 0 5 5h5"/>
+  <rect x="17" y="25" width="52" height="78" rx="9" stroke="#ffffff" stroke-width="5.5"/>
+  <rect x="88" y="25" width="24" height="34" rx="7" stroke="#ffffff" stroke-width="5.5"/>
+  <rect x="88" y="69" width="24" height="34" rx="7" stroke="#ffffff" stroke-width="5.5"/>
+  <path d="M30 55l10 9-10 9 M48 73h9" stroke="#ffffff" stroke-width="5.5"/>
+</g></g><g transform="translate(207,727) scale(1.11)"><g fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="square">
+    <path d="M49 17C42 10 37 8 29 8C13 8 6 20 6 35S13 62 29 62Q42 62 50 53"/>
+    <path d="M71 9V61H103 M124 9V61 M149 9V61 M181 9L151 39 M164 27L184 61"/>
+    </g></g><rect x="638" y="713" width="505" height="96" rx="21" fill="#f4f6f7"/><g transform="translate(689.0,753.0) scale(1.0)">
+<rect width="16" height="16" rx="3.5" fill="#101e31"/>
+<g fill="none" stroke="#78e6f4" stroke-width="1.1" stroke-linejoin="round">
+<rect x="2" y="3" width="6.5" height="10" rx="1.25"/>
+<path d="M8.5 8H10 M11.5 5H10V11H11.5"/>
+<rect x="11.5" y="3" width="3" height="4" rx=".75"/>
+<rect x="11.5" y="9" width="3" height="4" rx=".75" stroke="#b99afa"/>
+<path d="M4 6.5L5.6 8 4 9.5" stroke="white" stroke-linecap="round"/>
+</g>
+</g><text x="686" y="844" font-family="DejaVu Sans Mono" font-size="16" fill="#afc8da" letter-spacing="1">16</text><g transform="translate(780.0,749.0) scale(1.5)">
+<rect width="16" height="16" rx="3.5" fill="#101e31"/>
+<g fill="none" stroke="#78e6f4" stroke-width="1.1" stroke-linejoin="round">
+<rect x="2" y="3" width="6.5" height="10" rx="1.25"/>
+<path d="M8.5 8H10 M11.5 5H10V11H11.5"/>
+<rect x="11.5" y="3" width="3" height="4" rx=".75"/>
+<rect x="11.5" y="9" width="3" height="4" rx=".75" stroke="#b99afa"/>
+<path d="M4 6.5L5.6 8 4 9.5" stroke="white" stroke-linecap="round"/>
+</g>
+</g><text x="781" y="844" font-family="DejaVu Sans Mono" font-size="16" fill="#afc8da" letter-spacing="1">24</text><g transform="translate(871.0,745.0) scale(0.25)"><rect x="4" y="4" width="120" height="120" rx="27" fill="#101e31"/>
+<g stroke-linecap="round" stroke-linejoin="round" fill="none">
+  <path stroke="#78e6f4" stroke-width="4.5" d="M69 64h9 M88 42h-5a5 5 0 0 0-5 5v34a5 5 0 0 0 5 5h5"/>
+  <rect x="17" y="25" width="52" height="78" rx="9" stroke="#78e6f4" stroke-width="5.5"/>
+  <rect x="88" y="25" width="24" height="34" rx="7" stroke="#78e6f4" stroke-width="5.5"/>
+  <rect x="88" y="69" width="24" height="34" rx="7" stroke="#b99afa" stroke-width="5.5"/>
+  <path d="M30 55l10 9-10 9 M48 73h9" stroke="#effbff" stroke-width="5.5"/>
+</g></g><text x="876" y="844" font-family="DejaVu Sans Mono" font-size="16" fill="#afc8da" letter-spacing="1">32</text><g transform="translate(958.0,737.0) scale(0.375)"><rect x="4" y="4" width="120" height="120" rx="27" fill="#101e31"/>
+<g stroke-linecap="round" stroke-linejoin="round" fill="none">
+  <path stroke="#78e6f4" stroke-width="4.5" d="M69 64h9 M88 42h-5a5 5 0 0 0-5 5v34a5 5 0 0 0 5 5h5"/>
+  <rect x="17" y="25" width="52" height="78" rx="9" stroke="#78e6f4" stroke-width="5.5"/>
+  <rect x="88" y="25" width="24" height="34" rx="7" stroke="#78e6f4" stroke-width="5.5"/>
+  <rect x="88" y="69" width="24" height="34" rx="7" stroke="#b99afa" stroke-width="5.5"/>
+  <path d="M30 55l10 9-10 9 M48 73h9" stroke="#effbff" stroke-width="5.5"/>
+</g></g><text x="971" y="844" font-family="DejaVu Sans Mono" font-size="16" fill="#afc8da" letter-spacing="1">48</text><g transform="translate(1045.0,729.0) scale(0.5)"><rect x="4" y="4" width="120" height="120" rx="27" fill="#101e31"/>
+<g stroke-linecap="round" stroke-linejoin="round" fill="none">
+  <path stroke="#78e6f4" stroke-width="4.5" d="M69 64h9 M88 42h-5a5 5 0 0 0-5 5v34a5 5 0 0 0 5 5h5"/>
+  <rect x="17" y="25" width="52" height="78" rx="9" stroke="#78e6f4" stroke-width="5.5"/>
+  <rect x="88" y="25" width="24" height="34" rx="7" stroke="#78e6f4" stroke-width="5.5"/>
+  <rect x="88" y="69" width="24" height="34" rx="7" stroke="#b99afa" stroke-width="5.5"/>
+  <path d="M30 55l10 9-10 9 M48 73h9" stroke="#effbff" stroke-width="5.5"/>
+</g></g><text x="1066" y="844" font-family="DejaVu Sans Mono" font-size="16" fill="#afc8da" letter-spacing="1">64</text>
+</svg>

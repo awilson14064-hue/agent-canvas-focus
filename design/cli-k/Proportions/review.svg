@@ -1,0 +1,283 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="880" viewBox="0 0 1200 880" role="img" aria-label="Terminal icon weight and corner comparison">
+<rect width="1200" height="880" fill="#080f1b"/>
+<text x="52" y="61" fill="#78e6f4" font-family="DejaVu Sans" font-size="33" font-weight="700" text-anchor="start">cli_K</text>
+<text x="160" y="60" fill="#effbff" font-family="DejaVu Sans" font-size="28" font-weight="500" text-anchor="start">Terminal icon</text>
+<text x="1142" y="57" fill="#b9c8d9" font-family="DejaVu Sans" font-size="16" font-weight="400" text-anchor="end">16   /   32   /   48 px</text>
+<path stroke="#24354c" d="M52 94H1148 M52 500H1148"/>
+<text x="54" y="159" fill="#78e6f4" font-family="DejaVu Sans" font-size="19" font-weight="700" text-anchor="start">01</text>
+<text x="54" y="189" fill="#effbff" font-family="DejaVu Sans" font-size="19" font-weight="500" text-anchor="start">Square</text>
+<text x="54" y="213" fill="#effbff" font-family="DejaVu Sans" font-size="19" font-weight="500" text-anchor="start">turns</text>
+<text x="54" y="558" fill="#b99afa" font-family="DejaVu Sans" font-size="19" font-weight="700" text-anchor="start">02</text>
+<text x="54" y="588" fill="#effbff" font-family="DejaVu Sans" font-size="19" font-weight="500" text-anchor="start">Soft</text>
+<text x="54" y="612" fill="#effbff" font-family="DejaVu Sans" font-size="19" font-weight="500" text-anchor="start">turns</text>
+<g transform="translate(211.0 130) scale(1.6875)"><rect x="4" y="4" width="120" height="120" rx="27" fill="#101e31"/>
+<g fill="none" stroke="#78e6f4" stroke-width="4">
+  <path d="M64 64H76 M88 40H76V88H88" stroke-width="3"/>
+  <rect x="16" y="24" width="48" height="80" rx="9"/>
+  <rect x="88" y="24" width="24" height="32" rx="6"/>
+  <rect x="88" y="72" width="24" height="32" rx="6" stroke="#b99afa"/>
+  <g stroke="#effbff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 55l9 9-9 9 M44 73h9"/>
+    <path d="M96 45h8 M96 93h8" stroke-width="3"/>
+  </g>
+</g></g>
+<text x="319" y="377" fill="#effbff" font-family="DejaVu Sans" font-size="19" font-weight="600" text-anchor="middle">A1   Fine</text>
+<g transform="translate(251.0 420.0) scale(0.125)"><rect x="4" y="4" width="120" height="120" rx="27" fill="#101e31"/>
+<g fill="none" stroke="#78e6f4" stroke-width="4">
+  <path d="M64 64H76 M88 40H76V88H88" stroke-width="3"/>
+  <rect x="16" y="24" width="48" height="80" rx="9"/>
+  <rect x="88" y="24" width="24" height="32" rx="6"/>
+  <rect x="88" y="72" width="24" height="32" rx="6" stroke="#b99afa"/>
+  <g stroke="#effbff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 55l9 9-9 9 M44 73h9"/>
+    <path d="M96 45h8 M96 93h8" stroke-width="3"/>
+  </g>
+</g></g>
+<g transform="translate(295.0 412.0) scale(0.25)"><rect x="4" y="4" width="120" height="120" rx="27" fill="#101e31"/>
+<g fill="none" stroke="#78e6f4" stroke-width="4">
+  <path d="M64 64H76 M88 40H76V88H88" stroke-width="3"/>
+  <rect x="16" y="24" width="48" height="80" rx="9"/>
+  <rect x="88" y="24" width="24" height="32" rx="6"/>
+  <rect x="88" y="72" width="24" height="32" rx="6" stroke="#b99afa"/>
+  <g stroke="#effbff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 55l9 9-9 9 M44 73h9"/>
+    <path d="M96 45h8 M96 93h8" stroke-width="3"/>
+  </g>
+</g></g>
+<g transform="translate(353.0 404.0) scale(0.375)"><rect x="4" y="4" width="120" height="120" rx="27" fill="#101e31"/>
+<g fill="none" stroke="#78e6f4" stroke-width="4">
+  <path d="M64 64H76 M88 40H76V88H88" stroke-width="3"/>
+  <rect x="16" y="24" width="48" height="80" rx="9"/>
+  <rect x="88" y="24" width="24" height="32" rx="6"/>
+  <rect x="88" y="72" width="24" height="32" rx="6" stroke="#b99afa"/>
+  <g stroke="#effbff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 55l9 9-9 9 M44 73h9"/>
+    <path d="M96 45h8 M96 93h8" stroke-width="3"/>
+  </g>
+</g></g>
+<g transform="translate(535.0 130) scale(1.6875)"><rect x="4" y="4" width="120" height="120" rx="27" fill="#101e31"/>
+<g fill="none" stroke="#78e6f4" stroke-width="5.5">
+  <path d="M64 64H76 M88 40H76V88H88" stroke-width="4.5"/>
+  <rect x="16" y="24" width="48" height="80" rx="9"/>
+  <rect x="88" y="24" width="24" height="32" rx="6"/>
+  <rect x="88" y="72" width="24" height="32" rx="6" stroke="#b99afa"/>
+  <g stroke="#effbff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 55l9 9-9 9 M44 73h9"/>
+    <path d="M96 45h8 M96 93h8" stroke-width="4.5"/>
+  </g>
+</g></g>
+<text x="643" y="377" fill="#effbff" font-family="DejaVu Sans" font-size="19" font-weight="600" text-anchor="middle">B1   Medium</text>
+<g transform="translate(575.0 420.0) scale(0.125)"><rect x="4" y="4" width="120" height="120" rx="27" fill="#101e31"/>
+<g fill="none" stroke="#78e6f4" stroke-width="5.5">
+  <path d="M64 64H76 M88 40H76V88H88" stroke-width="4.5"/>
+  <rect x="16" y="24" width="48" height="80" rx="9"/>
+  <rect x="88" y="24" width="24" height="32" rx="6"/>
+  <rect x="88" y="72" width="24" height="32" rx="6" stroke="#b99afa"/>
+  <g stroke="#effbff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 55l9 9-9 9 M44 73h9"/>
+    <path d="M96 45h8 M96 93h8" stroke-width="4.5"/>
+  </g>
+</g></g>
+<g transform="translate(619.0 412.0) scale(0.25)"><rect x="4" y="4" width="120" height="120" rx="27" fill="#101e31"/>
+<g fill="none" stroke="#78e6f4" stroke-width="5.5">
+  <path d="M64 64H76 M88 40H76V88H88" stroke-width="4.5"/>
+  <rect x="16" y="24" width="48" height="80" rx="9"/>
+  <rect x="88" y="24" width="24" height="32" rx="6"/>
+  <rect x="88" y="72" width="24" height="32" rx="6" stroke="#b99afa"/>
+  <g stroke="#effbff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 55l9 9-9 9 M44 73h9"/>
+    <path d="M96 45h8 M96 93h8" stroke-width="4.5"/>
+  </g>
+</g></g>
+<g transform="translate(677.0 404.0) scale(0.375)"><rect x="4" y="4" width="120" height="120" rx="27" fill="#101e31"/>
+<g fill="none" stroke="#78e6f4" stroke-width="5.5">
+  <path d="M64 64H76 M88 40H76V88H88" stroke-width="4.5"/>
+  <rect x="16" y="24" width="48" height="80" rx="9"/>
+  <rect x="88" y="24" width="24" height="32" rx="6"/>
+  <rect x="88" y="72" width="24" height="32" rx="6" stroke="#b99afa"/>
+  <g stroke="#effbff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 55l9 9-9 9 M44 73h9"/>
+    <path d="M96 45h8 M96 93h8" stroke-width="4.5"/>
+  </g>
+</g></g>
+<g transform="translate(859.0 130) scale(1.6875)"><rect x="4" y="4" width="120" height="120" rx="27" fill="#101e31"/>
+<g fill="none" stroke="#78e6f4" stroke-width="7">
+  <path d="M64 64H76 M88 40H76V88H88" stroke-width="6"/>
+  <rect x="16" y="24" width="48" height="80" rx="9"/>
+  <rect x="88" y="24" width="24" height="32" rx="6"/>
+  <rect x="88" y="72" width="24" height="32" rx="6" stroke="#b99afa"/>
+  <g stroke="#effbff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 55l9 9-9 9 M44 73h9"/>
+    <path d="M96 45h8 M96 93h8" stroke-width="6"/>
+  </g>
+</g></g>
+<text x="967" y="377" fill="#effbff" font-family="DejaVu Sans" font-size="19" font-weight="600" text-anchor="middle">C1   Bold</text>
+<g transform="translate(899.0 420.0) scale(0.125)"><rect x="4" y="4" width="120" height="120" rx="27" fill="#101e31"/>
+<g fill="none" stroke="#78e6f4" stroke-width="7">
+  <path d="M64 64H76 M88 40H76V88H88" stroke-width="6"/>
+  <rect x="16" y="24" width="48" height="80" rx="9"/>
+  <rect x="88" y="24" width="24" height="32" rx="6"/>
+  <rect x="88" y="72" width="24" height="32" rx="6" stroke="#b99afa"/>
+  <g stroke="#effbff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 55l9 9-9 9 M44 73h9"/>
+    <path d="M96 45h8 M96 93h8" stroke-width="6"/>
+  </g>
+</g></g>
+<g transform="translate(943.0 412.0) scale(0.25)"><rect x="4" y="4" width="120" height="120" rx="27" fill="#101e31"/>
+<g fill="none" stroke="#78e6f4" stroke-width="7">
+  <path d="M64 64H76 M88 40H76V88H88" stroke-width="6"/>
+  <rect x="16" y="24" width="48" height="80" rx="9"/>
+  <rect x="88" y="24" width="24" height="32" rx="6"/>
+  <rect x="88" y="72" width="24" height="32" rx="6" stroke="#b99afa"/>
+  <g stroke="#effbff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 55l9 9-9 9 M44 73h9"/>
+    <path d="M96 45h8 M96 93h8" stroke-width="6"/>
+  </g>
+</g></g>
+<g transform="translate(1001.0 404.0) scale(0.375)"><rect x="4" y="4" width="120" height="120" rx="27" fill="#101e31"/>
+<g fill="none" stroke="#78e6f4" stroke-width="7">
+  <path d="M64 64H76 M88 40H76V88H88" stroke-width="6"/>
+  <rect x="16" y="24" width="48" height="80" rx="9"/>
+  <rect x="88" y="24" width="24" height="32" rx="6"/>
+  <rect x="88" y="72" width="24" height="32" rx="6" stroke="#b99afa"/>
+  <g stroke="#effbff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 55l9 9-9 9 M44 73h9"/>
+    <path d="M96 45h8 M96 93h8" stroke-width="6"/>
+  </g>
+</g></g>
+<g transform="translate(211.0 520) scale(1.6875)"><rect x="4" y="4" width="120" height="120" rx="27" fill="#101e31"/>
+<g fill="none" stroke="#78e6f4" stroke-width="4">
+  <path d="M64 64H76 M88 40H81Q76 40 76 45V83Q76 88 81 88H88" stroke-width="3"/>
+  <rect x="16" y="24" width="48" height="80" rx="9"/>
+  <rect x="88" y="24" width="24" height="32" rx="6"/>
+  <rect x="88" y="72" width="24" height="32" rx="6" stroke="#b99afa"/>
+  <g stroke="#effbff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 55l9 9-9 9 M44 73h9"/>
+    <path d="M96 45h8 M96 93h8" stroke-width="3"/>
+  </g>
+</g></g>
+<text x="319" y="767" fill="#effbff" font-family="DejaVu Sans" font-size="19" font-weight="600" text-anchor="middle">A2   Fine</text>
+<g transform="translate(251.0 810.0) scale(0.125)"><rect x="4" y="4" width="120" height="120" rx="27" fill="#101e31"/>
+<g fill="none" stroke="#78e6f4" stroke-width="4">
+  <path d="M64 64H76 M88 40H81Q76 40 76 45V83Q76 88 81 88H88" stroke-width="3"/>
+  <rect x="16" y="24" width="48" height="80" rx="9"/>
+  <rect x="88" y="24" width="24" height="32" rx="6"/>
+  <rect x="88" y="72" width="24" height="32" rx="6" stroke="#b99afa"/>
+  <g stroke="#effbff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 55l9 9-9 9 M44 73h9"/>
+    <path d="M96 45h8 M96 93h8" stroke-width="3"/>
+  </g>
+</g></g>
+<g transform="translate(295.0 802.0) scale(0.25)"><rect x="4" y="4" width="120" height="120" rx="27" fill="#101e31"/>
+<g fill="none" stroke="#78e6f4" stroke-width="4">
+  <path d="M64 64H76 M88 40H81Q76 40 76 45V83Q76 88 81 88H88" stroke-width="3"/>
+  <rect x="16" y="24" width="48" height="80" rx="9"/>
+  <rect x="88" y="24" width="24" height="32" rx="6"/>
+  <rect x="88" y="72" width="24" height="32" rx="6" stroke="#b99afa"/>
+  <g stroke="#effbff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 55l9 9-9 9 M44 73h9"/>
+    <path d="M96 45h8 M96 93h8" stroke-width="3"/>
+  </g>
+</g></g>
+<g transform="translate(353.0 794.0) scale(0.375)"><rect x="4" y="4" width="120" height="120" rx="27" fill="#101e31"/>
+<g fill="none" stroke="#78e6f4" stroke-width="4">
+  <path d="M64 64H76 M88 40H81Q76 40 76 45V83Q76 88 81 88H88" stroke-width="3"/>
+  <rect x="16" y="24" width="48" height="80" rx="9"/>
+  <rect x="88" y="24" width="24" height="32" rx="6"/>
+  <rect x="88" y="72" width="24" height="32" rx="6" stroke="#b99afa"/>
+  <g stroke="#effbff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 55l9 9-9 9 M44 73h9"/>
+    <path d="M96 45h8 M96 93h8" stroke-width="3"/>
+  </g>
+</g></g>
+<g transform="translate(535.0 520) scale(1.6875)"><rect x="4" y="4" width="120" height="120" rx="27" fill="#101e31"/>
+<g fill="none" stroke="#78e6f4" stroke-width="5.5">
+  <path d="M64 64H76 M88 40H81Q76 40 76 45V83Q76 88 81 88H88" stroke-width="4.5"/>
+  <rect x="16" y="24" width="48" height="80" rx="9"/>
+  <rect x="88" y="24" width="24" height="32" rx="6"/>
+  <rect x="88" y="72" width="24" height="32" rx="6" stroke="#b99afa"/>
+  <g stroke="#effbff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 55l9 9-9 9 M44 73h9"/>
+    <path d="M96 45h8 M96 93h8" stroke-width="4.5"/>
+  </g>
+</g></g>
+<text x="643" y="767" fill="#effbff" font-family="DejaVu Sans" font-size="19" font-weight="600" text-anchor="middle">B2   Medium</text>
+<g transform="translate(575.0 810.0) scale(0.125)"><rect x="4" y="4" width="120" height="120" rx="27" fill="#101e31"/>
+<g fill="none" stroke="#78e6f4" stroke-width="5.5">
+  <path d="M64 64H76 M88 40H81Q76 40 76 45V83Q76 88 81 88H88" stroke-width="4.5"/>
+  <rect x="16" y="24" width="48" height="80" rx="9"/>
+  <rect x="88" y="24" width="24" height="32" rx="6"/>
+  <rect x="88" y="72" width="24" height="32" rx="6" stroke="#b99afa"/>
+  <g stroke="#effbff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 55l9 9-9 9 M44 73h9"/>
+    <path d="M96 45h8 M96 93h8" stroke-width="4.5"/>
+  </g>
+</g></g>
+<g transform="translate(619.0 802.0) scale(0.25)"><rect x="4" y="4" width="120" height="120" rx="27" fill="#101e31"/>
+<g fill="none" stroke="#78e6f4" stroke-width="5.5">
+  <path d="M64 64H76 M88 40H81Q76 40 76 45V83Q76 88 81 88H88" stroke-width="4.5"/>
+  <rect x="16" y="24" width="48" height="80" rx="9"/>
+  <rect x="88" y="24" width="24" height="32" rx="6"/>
+  <rect x="88" y="72" width="24" height="32" rx="6" stroke="#b99afa"/>
+  <g stroke="#effbff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 55l9 9-9 9 M44 73h9"/>
+    <path d="M96 45h8 M96 93h8" stroke-width="4.5"/>
+  </g>
+</g></g>
+<g transform="translate(677.0 794.0) scale(0.375)"><rect x="4" y="4" width="120" height="120" rx="27" fill="#101e31"/>
+<g fill="none" stroke="#78e6f4" stroke-width="5.5">
+  <path d="M64 64H76 M88 40H81Q76 40 76 45V83Q76 88 81 88H88" stroke-width="4.5"/>
+  <rect x="16" y="24" width="48" height="80" rx="9"/>
+  <rect x="88" y="24" width="24" height="32" rx="6"/>
+  <rect x="88" y="72" width="24" height="32" rx="6" stroke="#b99afa"/>
+  <g stroke="#effbff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 55l9 9-9 9 M44 73h9"/>
+    <path d="M96 45h8 M96 93h8" stroke-width="4.5"/>
+  </g>
+</g></g>
+<g transform="translate(859.0 520) scale(1.6875)"><rect x="4" y="4" width="120" height="120" rx="27" fill="#101e31"/>
+<g fill="none" stroke="#78e6f4" stroke-width="7">
+  <path d="M64 64H76 M88 40H81Q76 40 76 45V83Q76 88 81 88H88" stroke-width="6"/>
+  <rect x="16" y="24" width="48" height="80" rx="9"/>
+  <rect x="88" y="24" width="24" height="32" rx="6"/>
+  <rect x="88" y="72" width="24" height="32" rx="6" stroke="#b99afa"/>
+  <g stroke="#effbff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 55l9 9-9 9 M44 73h9"/>
+    <path d="M96 45h8 M96 93h8" stroke-width="6"/>
+  </g>
+</g></g>
+<text x="967" y="767" fill="#effbff" font-family="DejaVu Sans" font-size="19" font-weight="600" text-anchor="middle">C2   Bold</text>
+<g transform="translate(899.0 810.0) scale(0.125)"><rect x="4" y="4" width="120" height="120" rx="27" fill="#101e31"/>
+<g fill="none" stroke="#78e6f4" stroke-width="7">
+  <path d="M64 64H76 M88 40H81Q76 40 76 45V83Q76 88 81 88H88" stroke-width="6"/>
+  <rect x="16" y="24" width="48" height="80" rx="9"/>
+  <rect x="88" y="24" width="24" height="32" rx="6"/>
+  <rect x="88" y="72" width="24" height="32" rx="6" stroke="#b99afa"/>
+  <g stroke="#effbff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 55l9 9-9 9 M44 73h9"/>
+    <path d="M96 45h8 M96 93h8" stroke-width="6"/>
+  </g>
+</g></g>
+<g transform="translate(943.0 802.0) scale(0.25)"><rect x="4" y="4" width="120" height="120" rx="27" fill="#101e31"/>
+<g fill="none" stroke="#78e6f4" stroke-width="7">
+  <path d="M64 64H76 M88 40H81Q76 40 76 45V83Q76 88 81 88H88" stroke-width="6"/>
+  <rect x="16" y="24" width="48" height="80" rx="9"/>
+  <rect x="88" y="24" width="24" height="32" rx="6"/>
+  <rect x="88" y="72" width="24" height="32" rx="6" stroke="#b99afa"/>
+  <g stroke="#effbff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 55l9 9-9 9 M44 73h9"/>
+    <path d="M96 45h8 M96 93h8" stroke-width="6"/>
+  </g>
+</g></g>
+<g transform="translate(1001.0 794.0) scale(0.375)"><rect x="4" y="4" width="120" height="120" rx="27" fill="#101e31"/>
+<g fill="none" stroke="#78e6f4" stroke-width="7">
+  <path d="M64 64H76 M88 40H81Q76 40 76 45V83Q76 88 81 88H88" stroke-width="6"/>
+  <rect x="16" y="24" width="48" height="80" rx="9"/>
+  <rect x="88" y="24" width="24" height="32" rx="6"/>
+  <rect x="88" y="72" width="24" height="32" rx="6" stroke="#b99afa"/>
+  <g stroke="#effbff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M27 55l9 9-9 9 M44 73h9"/>
+    <path d="M96 45h8 M96 93h8" stroke-width="6"/>
+  </g>
+</g></g>
+</svg>
