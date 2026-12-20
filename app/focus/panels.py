@@ -156,12 +156,17 @@ def draw(put, data, w, h, phase):
         name = tool_gallery.NAMES[index]
         event, label = guide_call(data, name)
         detail = art.call_detail(event or {})
-        # A reported call without a safe target is still evidence of a call.
-        # Keep generic teaching examples for cards without a matching event.
-        if not detail and event and event.get("toolName") in (
+        # Provider labels can contain just the operation when a target
+        # was withheld. Keep that operation visible alongside the gap.
+        if event and event.get("toolName") in (
             "Read", "Edit", "List files", "View image", "Web fetch", "Git", "Test"
         ):
-            detail = "Target unavailable"
+            if not detail:
+                detail = "Target unavailable"
+            elif detail.isidentifier():
+                # Bare operation names contain no filename extension, host
+                # or separator. A reported Git action such as "git diff" stands alone.
+                detail += " · Target unavailable"
         if detail:
             if data.get("demo"):
                 label = "Replay example"
