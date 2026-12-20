@@ -2,7 +2,7 @@
 
 <img src="agent-canvas.png" width="128" alt="One terminal connected to two smaller terminal windows">
 
-**Start with [agent-canvas.png](agent-canvas.png).** It is the source image used by GitHub, the Linux desktop and the Mac build. The Windows launcher uses [agent-canvas.ico](agent-canvas.ico), which contains 11 sizes generated from that PNG. The editable drawing is [agent-canvas.svg](agent-canvas.svg). Files with the older `-app` suffix are retired.
+**Start with the [vector master](agent-canvas.svg).** Its terminal connects to two stacked windows with right-angle branches. Use this SVG for large artwork. GitHub, Linux and the Mac build use the [1024 px export](agent-canvas.png). The [Windows ICO](agent-canvas.ico) contains 11 sizes generated from that PNG. Files with the older `-app` suffix are retired.
 
 ## Make one change
 
@@ -14,7 +14,7 @@ git pull --ff-only origin main
 git switch -c shared/icon-update
 ```
 
-Edit the SVG and export the approved drawing as the square PNG at 512 pixels or larger. With Python and Pillow installed, run these commands at the project root. On systems that use `python3`, substitute that command for `python`.
+Edit the SVG and export it at 1024 × 1024 with transparency. For example, with an SVG-enabled FFmpeg build run `ffmpeg -y -i assets/branding/agent-canvas.svg -frames:v 1 assets/branding/agent-canvas.png`. With Python and Pillow installed, run these commands at the project root. On systems that use `python3`, substitute that command for `python`.
 
 ```sh
 python scripts/sync_icon.py
