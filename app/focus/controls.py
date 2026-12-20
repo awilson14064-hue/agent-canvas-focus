@@ -76,7 +76,7 @@ def thumbnail(style):
 class Panel(Gtk.Window):
     def __init__(self, address, studio):
         super().__init__(title="Agent Canvas")
-        icon = Path(__file__).resolve().parents[2] / "assets/branding/agent-canvas-app.png"
+        icon = Path(__file__).resolve().parents[2] / "assets/branding/agent-canvas.png"
         if icon.is_file():
             self.set_icon_from_file(str(icon))
         self.address = address

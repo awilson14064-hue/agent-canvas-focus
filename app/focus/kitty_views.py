@@ -56,7 +56,7 @@ def _app_icon():
     """X11 icons are a width, height and row-major 32-bit ARGB pixels."""
     from PIL import Image
 
-    path = NATIVE.parents[2] / "assets/branding/agent-canvas-app.png"
+    path = NATIVE.parents[2] / "assets/branding/agent-canvas.png"
     with Image.open(path) as image:
         icon = image.convert("RGBA").resize((128, 128), Image.Resampling.LANCZOS)
     pixels = icon.tobytes("raw", "BGRA")

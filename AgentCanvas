@@ -5,7 +5,7 @@ if [[ $(uname -s) == Darwin ]]; then exec "$(dirname "$0")/mac/launch" "$@"; fi
 root=$(dirname -- "$(readlink -f -- "$0")")
 notify() {
     if [[ ! -t 1 && -n ${DISPLAY:-} ]] && command -v notify-send >/dev/null; then
-        notify-send -i "$root/assets/branding/agent-canvas-app.png" "Agent Canvas Focus" "$1" || true
+        notify-send -i "$root/assets/branding/agent-canvas.png" "Agent Canvas Focus" "$1" || true
     fi
 }
 if [[ ! -e "$root/runtime" ]]; then
