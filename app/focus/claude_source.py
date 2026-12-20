@@ -235,7 +235,13 @@ class ClaudeSource:
                      "Bash": "Shell"}.get(name)
             detail = ""
             if label:
-                value = call_context.target(label, call_context.arguments(tool.get("input")))
+                args = call_context.arguments(tool.get("input"))
+                value = call_context.target(label, args)
+                if name == "Read" and value:
+                    start, count = args.get("offset"), args.get("limit")
+                    if (type(start) is int and type(count) is int and start > 0
+                            and count > 0 and start + count <= 10_000_000):
+                        value += f" L{start}-{start + count - 1}"
                 detail = name + (" · " + value if value else "")
             _remember(self._tools, call, (action, label, detail), MAX_TOOLS)
             if action in ("wait", "delegate"):

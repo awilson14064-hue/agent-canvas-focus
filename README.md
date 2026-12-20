@@ -72,6 +72,10 @@ Click a step in the timeline or the History view. The upper right pane holds tha
 
 ## Explore a call through pictures
 
+In the guided replay, select **Read** at **+00:08**. Inside shows `panel.py`, a code symbol and the requested lines 18–42. Select **Edit** at **+00:16** to find the earlier read by filename. Equal filenames can come from different directories. At **+00:40**, open **Guide** and press **Enter** to see the web host, fetch operation and page together. Scroll to explore other cards.
+
+During a live turn, drawings use the reported target when available. A Python read explains that opening the source does not run it. A Git status check shows pending changes, while Git log shows commits. Line ranges describe the request, not proof of what was returned. When a provider withholds a destination, the card can show **Target unavailable**.
+
 Try selecting a test. The top pane shows a flask. **Inside** shows the test, the checks and their result. The pictures explain what a tool does. The app does not observe the internal stages of a command. A success badge requires a reported outcome. When a turn ends, Inside holds the last action and labels it as such.
 
 Click a tab in the bottom pane or press **Tab** there to cycle them. On a narrow screen, Tab reveals views that do not fit on one line.

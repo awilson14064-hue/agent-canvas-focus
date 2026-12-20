@@ -96,6 +96,22 @@ class LinkedViews(unittest.TestCase):
         self.assertNotIn("example.org", self.output())
         self.assertIn("EXAMPLE", self.output())
 
+    def test_read_then_edit_links_only_an_earlier_matching_name(self):
+        self.s.index = 4
+        self.update()
+        self.assertIn("Read at +00:08", self.output())
+        self.key("review/2")
+        self.assertIn("L18-42", self.output())
+        self.assertNotIn("Edit at", self.output())
+        self.press("panel/Guide")
+        self.assertIn("18-42", self.output())
+        self.press("\r")
+        self.assertIn("L18-42", self.output())
+        self.key("review/4")
+        self.press("panel/Inside")
+        self.data["frames"][3] = dict(kind="unknown", seq=3, time=12)
+        self.assertNotIn("Read at", self.output())
+
     def test_missing_target_keeps_call_identity_in_card_and_flow(self):
         feed = Mock()
         feed.poll.return_value = [

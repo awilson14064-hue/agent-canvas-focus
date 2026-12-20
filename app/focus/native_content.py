@@ -13,8 +13,10 @@ from unicodedata import category, east_asian_width
 
 
 if __package__:
+    from . import call_lesson
     from .call_context import detail as call_detail
 else:
+    import call_lesson
     from call_context import detail as call_detail
 
 
@@ -1055,6 +1057,9 @@ def _activity(put, snap, frames, w, h, phase, still):
         return
     if review or snap.get("learn", True):
         name, glyph, meaning = _lesson(latest, "connected" if review else snap.get("health"))
+        lesson = call_lesson.explain(name, latest)
+        if lesson:
+            meaning = lesson.meaning
         if h < 5:
             for i, label in enumerate([name.upper(), *_wrapped(meaning, w, h - 1)]):
                 put(max(0, (w - len(label)) // 2), i, label, "ink" if i else role)
@@ -1079,7 +1084,7 @@ def _activity(put, snap, frames, w, h, phase, still):
                     put(icon_w + 1, i + (h - len(lines)) // 2, label, "ink" if i else role)
                 return
         explanation = _wrapped(meaning, min(w, 62), 3 if w < 25 and h > 6 else 2)
-        detail = call_detail(latest) if review or snap.get("health") == "connected" else ""
+        detail = call_lesson.display(name, latest) if review or snap.get("health") == "connected" else ""
         example = []
         if detail and h >= 8:
             prefix = "Example · " if snap.get("demo") else ""

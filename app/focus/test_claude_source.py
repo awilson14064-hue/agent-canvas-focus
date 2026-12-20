@@ -94,6 +94,16 @@ class ClaudeSourceTests(unittest.TestCase):
         self.assertEqual(events[1]["toolName"], "Web fetch")
         self.assertNotIn("SENSITIVE", json.dumps(events))
 
+    def test_read_range_requires_an_explicit_bounded_request(self):
+        for i, (start, limit) in enumerate(((18, 25), (True, 8), (0, -1), (1, 10**12))):
+            read = call(i * 2 + 1, "Read", str(i))
+            read["message"]["content"][0]["input"] = {
+                "file_path": "/SENSITIVE/panel.py", "offset": start, "limit": limit,
+            }
+            self.add(read, result(i * 2 + 2, str(i)))
+        self.assertEqual([e["callDetail"] for e in self.reader.poll()],
+                         ["Read · panel.py L18-42"] + ["Read · panel.py"] * 3)
+
     def test_tool_results_pair_by_id_and_omit_content(self):
         self.add(
             row(1, "user", TEXT, promptId="SENSITIVE"),

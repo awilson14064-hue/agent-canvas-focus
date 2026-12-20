@@ -52,7 +52,7 @@ def demo_frames():
             )
         )
     result[1]["callDetail"] = "shortcuts.py"
-    result[2]["callDetail"] = "panel.py"
+    result[2]["callDetail"] = "panel.py L18-42"
     result[4]["callDetail"] = "panel.py"
     result[9].update(toolName="Test", callDetail="test_shortcuts.py")
     result[10].update(toolName="Web fetch", callDetail="WebFetch · developer.mozilla.org/…/focus")
