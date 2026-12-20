@@ -156,6 +156,12 @@ def draw(put, data, w, h, phase):
         name = tool_gallery.NAMES[index]
         event, label = guide_call(data, name)
         detail = art.call_detail(event or {})
+        # A reported call without a safe target is still evidence of a call.
+        # Keep generic teaching examples for cards without a matching event.
+        if not detail and event and event.get("toolName") in (
+            "Read", "Edit", "List files", "View image", "Web fetch", "Git", "Test"
+        ):
+            detail = "Target unavailable"
         if detail:
             if data.get("demo"):
                 label = "Replay example"
