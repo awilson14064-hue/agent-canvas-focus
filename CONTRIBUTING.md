@@ -11,6 +11,8 @@
 
 A merge updates the source in GitHub. An installed app changes when you update or rebuild it. A release is a separate, named snapshot with its own downloads. One release can have a different package for each supported system.
 
+For a complete example, see [one logo on three desktops](assets/branding/README.md).
+
 ## Where changes belong
 
 | Area | Start here |
