@@ -34,7 +34,7 @@ Open a pull request from that branch into main. Ask each desktop to check the sa
 | GitHub | Refresh the repository home page. The README displays the PNG. |
 | Linux | Relaunch the checkout. Check the launcher, main terminal and both side windows. Older desktop entries with an explicit `-app.png` path need to point to `agent-canvas.png`. |
 | macOS | Close the app, run `./mac/build.sh` and reopen the app in Applications. The build creates the ICNS from the same PNG. |
-| Windows | In a checkout containing the Windows host, run `.\\AgentCanvas.cmd --install` in PowerShell. Reopen from Start and check the taskbar. |
+| Windows | In a checkout containing the Windows host, run `.\AgentCanvas.cmd --install` in PowerShell. Reopen from Start and check the taskbar. |
 
 While [the Windows host PR](https://github.com/awilson14064-hue/agent-canvas-focus/pull/7) is open, the host is on `windows/focus-preview`. Bring the reviewed main changes into that branch for a Windows test. Once merged, all three desktops can use main directly.
 
