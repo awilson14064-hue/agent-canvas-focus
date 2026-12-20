@@ -156,6 +156,17 @@ def draw(put, data, w, h, phase):
         name = tool_gallery.NAMES[index]
         event, label = guide_call(data, name)
         detail = art.call_detail(event or {})
+        # Provider labels can contain just the operation when a target
+        # was withheld. Keep that operation visible alongside the gap.
+        if event and event.get("toolName") in (
+            "Read", "Edit", "List files", "View image", "Web fetch", "Git", "Test"
+        ):
+            if not detail:
+                detail = "Target unavailable"
+            elif detail.isidentifier():
+                # Bare operation names contain no filename extension, host
+                # or separator. A reported Git action such as "git diff" stands alone.
+                detail += " · Target unavailable"
         if detail:
             if data.get("demo"):
                 label = "Replay example"

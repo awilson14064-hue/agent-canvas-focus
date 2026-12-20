@@ -96,6 +96,56 @@ class LinkedViews(unittest.TestCase):
         self.assertNotIn("example.org", self.output())
         self.assertIn("EXAMPLE", self.output())
 
+    def test_missing_target_keeps_call_identity_in_card_and_flow(self):
+        feed = Mock()
+        feed.poll.return_value = [
+            dict(id=1, time=1, kind="read", toolName="Read", callDetail="first.py"),
+            dict(id=2, time=2, kind="read", toolName="Read"),
+            dict(id=3, time=3, kind="read", toolName="Read", callDetail="last.py"),
+        ]
+        self.s = make_session(demo=False, hold=True)
+        self.s.source = Timeline(feed, "Claude Code")
+        self.update()
+        self.press("panel/Guide")
+        self.assertIn("last.py", self.output())
+        self.key("review/2")
+        for mode in ("card", "flow"):
+            self.assertEqual(self.data["guide"], mode)
+            text = self.output()
+            self.assertIn("Target unavailable", text)
+            self.assertIn("selected", text.lower())
+            self.assertNotIn(".py", text)
+            self.key("\r")
+        self.key("x")
+        self.assertIn("last.py", self.output())
+
+    def test_withheld_page_keeps_operation_without_borrowing_a_page(self):
+        for operation in ("WebFetch", "web_fetch", "open_page", "find_in_page"):
+            with self.subTest(operation=operation):
+                self.view = PanelView()
+                feed = Mock()
+                feed.poll.return_value = [
+                    dict(id=i, time=i, kind="read", toolName="Web fetch", callDetail=detail)
+                    for i, detail in enumerate((
+                        operation + " · example.org/first", operation,
+                        operation + " · example.org/second",
+                    ), 1)
+                ]
+                self.s = make_session(demo=False, hold=True)
+                self.s.source = Timeline(feed, "Claude Code")
+                self.update()
+                self.press("panel/Guide")
+                self.key("review/2")
+                for mode in ("card", "flow"):
+                    self.assertEqual(self.data["guide"], mode)
+                    text = self.output()
+                    self.assertIn(operation + " · Target unavailable", text)
+                    self.assertNotIn("example.org", text)
+                    self.key("\r")
+                self.key("x")
+                self.assertIn("example.org/second", self.output())
+                self.assertNotIn("Target unavailable", self.output())
+
     def test_tab_cycles_all_panels_without_changing_positions(self):
         positions = {}
         for name in panels.TABS:
