@@ -23,7 +23,7 @@ def main():
     if re.search(r'[\x00-\x1f"$`%\\]', str(root)):
         raise SystemExit("For shortcuts, choose a simple folder name. Spaces are fine.")
     template = (root / "scripts/agent-canvas-focus.desktop.in").read_text(encoding="utf-8")
-    paths = {"LAUNCHER": root / "AgentCanvas", "ICON": root / "assets/branding/agent-canvas-app.png"}
+    paths = {"LAUNCHER": root / "AgentCanvas", "ICON": root / "assets/branding/agent-canvas.png"}
     entry = re.sub(r"@(LAUNCHER|ICON)@", lambda m: str(paths[m[1]]), template)
     menu = Path(GLib.get_user_data_dir()) / "applications"
     create_shortcut(menu / "agent-canvas-focus-portable.desktop", entry)

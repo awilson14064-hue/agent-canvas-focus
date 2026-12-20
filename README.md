@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/branding/agent-canvas-app.png" width="128" alt="Agent Canvas"></p>
+<p align="center"><img src="assets/branding/agent-canvas.png" width="128" alt="Agent Canvas"></p>
 
 # Agent Canvas Focus
 

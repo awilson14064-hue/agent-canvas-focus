@@ -7,7 +7,7 @@ import AppKit as A
 from preferences import COMMON, OPTIONS, config_file
 
 HERE = Path(__file__).resolve().parent
-ICON = HERE.parents[1] / "assets/branding/agent-canvas-app.png"
+ICON = HERE.parents[1] / "assets/branding/agent-canvas.png"
 app = A.NSApplication.sharedApplication()
 app.setActivationPolicy_(
     A.NSApplicationActivationPolicyRegular
