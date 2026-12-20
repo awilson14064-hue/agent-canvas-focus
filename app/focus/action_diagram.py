@@ -207,8 +207,5 @@ def diagram(put, event, w, h, phase):
                 )
             last = left + size
         # Keep a distinguishing suffix on long file and host labels.
-        if len(label) > column >= 9 and "." in label:
-            split = (column - 1) // 2
-            label = label[:split] + "…" + label[-(column - split - 1):]
-        label = art._fit(label, column)
+        label = art.target_lines(label, column, 1)[0]
         put(center - len(label) // 2, top + height, label, tone)

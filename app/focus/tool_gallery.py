@@ -1,9 +1,9 @@
 """A browsable illustrated reference. It never reads the activity stream."""
 
 if __package__:
-    from .native_content import _BY_KIND, _EVENTS, _EXAMPLES, _INSPECT, _TOOLS, _art, _fit, _wrapped
+    from .native_content import _BY_KIND, _EVENTS, _EXAMPLES, _INSPECT, _TOOLS, _art, _fit, _wrapped, target_lines
 else:
-    from native_content import _BY_KIND, _EVENTS, _EXAMPLES, _INSPECT, _TOOLS, _art, _fit, _wrapped
+    from native_content import _BY_KIND, _EVENTS, _EXAMPLES, _INSPECT, _TOOLS, _art, _fit, _wrapped, target_lines
 
 _CARDS = {**_TOOLS, **{name: (glyph, line) for name, glyph, line in _EVENTS.values()}}
 _SAMPLES = {
@@ -137,7 +137,7 @@ def gallery(put, index, w, h, phase, label="", detail="", explanation=""):
     body, tiles, dots = _layout(w, h, index)
     if detail and body >= 3:
         # Use the full card width for a page or filename. Keep the same hit map.
-        lines = _wrapped(detail, w, 2 if body >= 6 else 1)
+        lines = target_lines(detail, w, 2 if body >= 6 else 1)
         rows = 1 + len(lines)
         _entry(put, index, w, body - rows, phase, example_allowed=False, explanation=explanation)
         put(0, body - rows, _fit(label.upper(), w), "peer")
