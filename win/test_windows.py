@@ -14,7 +14,7 @@ if os.name != "nt":
 import psutil
 import pythoncom
 from branding import APP_ID, APP_NAME, DESCRIPTION, ICON
-from focus import arguments
+from focus import arguments, native
 from install import build, shortcut
 from live import Live, _writers, indexed_root
 from PySide6.QtCore import QRect
@@ -25,6 +25,21 @@ from workarea import constrain, inset_taskbar
 
 FIRST = "11111111-1111-1111-1111-111111111111"
 SECOND = "22222222-2222-2222-2222-222222222222"
+
+
+class MotionTests(unittest.TestCase):
+    def test_fast_motion_and_replay_use_one_clock(self):
+        clock = Mock(return_value=1250.0)
+        session = native.Session(None, arguments(["--demo"]), clock=clock)
+        session.speed = 2.0
+        session.update(clock())
+        for step in range(1, 9):
+            clock.return_value = 1250.0 + step / 240
+            data = session.update(clock())
+            self.assertAlmostEqual(data["phase"], step / 120)
+        for key in (" ", " ", "d", "r"):
+            session.key("main", key)
+            self.assertAlmostEqual(session.due, clock() + 3)
 
 
 class LauncherTests(unittest.TestCase):

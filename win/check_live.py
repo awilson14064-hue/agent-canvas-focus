@@ -101,7 +101,7 @@ def exercise(work, replay):
     assert work.accelerated and side.terminal is lower.terminal is None
     if replay:
         session.index = 2
-        session.due = time.monotonic() + 60
+        session.due = session.clock() + 60
         until(lambda: len(side.snapshot["frames"]) == 3)
         point = QPoint(round(main.x0 + main.dx * 17.5), round(main.y0 + main.dy * 6.5))
         QTest.mouseClick(main, Qt.MouseButton.LeftButton, pos=point)

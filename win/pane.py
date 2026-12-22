@@ -6,7 +6,7 @@ from branding import APP_NAME
 from graphics import Artwork
 from native import SHORTCUTS
 from panels import PanelView
-from PySide6.QtCore import QEvent, QPointF, QRect, Qt
+from PySide6.QtCore import QEvent, QPointF, QRect, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QImage, QPainter
 from PySide6.QtWidgets import QWidget
 from surface import click, draw
@@ -76,16 +76,29 @@ class Pane(QWidget):
         lines = draw(self.name, self.snapshot, *self.grid, data["phase"])
         if lines == self.lines:
             return
-        self.lines = lines
-        dpr = self.devicePixelRatioF()
-        self.overlay = QImage(self.size() * dpr, QImage.Format.Format_ARGB32_Premultiplied)
-        self.overlay.setDevicePixelRatio(dpr)
-        self.overlay.fill(Qt.GlobalColor.transparent)
+        # Keep static rows in place. Re-shaping every fallback glyph in the
+        # diagrams can otherwise take longer than a full animation frame.
+        full = self.lines is None or len(self.lines) != len(lines)
+        if full:
+            dpr = self.devicePixelRatioF()
+            self.overlay = QImage(self.size() * dpr, QImage.Format.Format_ARGB32_Premultiplied)
+            self.overlay.setDevicePixelRatio(dpr)
+            self.overlay.fill(Qt.GlobalColor.transparent)
         with QPainter(self.overlay) as painter:
             painter.setFont(self.font_face)
-            painter.setPen(QColor(227, 237, 249))
             for i, row in enumerate(lines):
-                y = self.y0 + i * self.dy + self.ascent
+                if not full and self.lines[i] == row:
+                    continue
+                top = self.y0 + i * self.dy
+                strip = QRectF(0, top, self.width(), self.dy)
+                painter.setClipRect(strip)
+                if not full:
+                    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Clear)
+                    painter.fillRect(strip, Qt.GlobalColor.transparent)
+                    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceOver)
+                    self.text.update(strip.toAlignedRect())
+                painter.setPen(QColor(227, 237, 249))
+                y = top + self.ascent
                 x = self.x0
                 # Use fixed cell positions for symbols in fallback fonts too.
                 pieces = COLOR.split(row.removesuffix("\x1b[0m"))
@@ -95,7 +108,9 @@ class Pane(QWidget):
                     for run in RUN.finditer(pieces[j]):
                         painter.drawText(QPointF(x + run.start() * self.dx, y), run.group())
                     x += self.dx * len(pieces[j])
-        self.text.update()
+        self.lines = lines
+        if full:
+            self.text.update()
 
     def frame(self, size, pixels):
         self.background = QImage(pixels, *size, size[0] * 4, QImage.Format.Format_RGBA8888)

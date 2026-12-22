@@ -98,8 +98,10 @@ class Workspace:
         else:
             source = Timeline(None, "No live source")
         self.observer = Observer(source)
+        # On Windows Python 3.12 monotonic() advances in ~15.6 ms steps.
+        # Use QueryPerformanceCounter for both the session and the frame timer.
         self.session = native.Session(
-            self.observer, args, Preferences(config_file(), bool(self.pack))
+            self.observer, args, Preferences(config_file(), bool(self.pack)), clock=time.perf_counter
         )
         self.main = Pane(self, "main")
         self.panes = {"main": self.main, **{n: Pane(self, n, self.main) for n in native.VIEWS}}
@@ -115,10 +117,11 @@ class Workspace:
         self.job = None
         self.stamps = deque(maxlen=121)
         self.next_art = self.next_text = 0
+        self.pending_text = deque()
         self.dirty = True
         self.accelerated = False
         self.fallback = ""
-        self.session.update(time.monotonic())
+        self.session.update(self.session.clock())
         self.arrange(self.area)
         if not args.watch:
             terminal = self.terminal = self.main.terminal = Terminal(self.main, source.argv, cwd)
@@ -229,13 +232,22 @@ class Workspace:
             self.observer.collect()
             s.live = self.observer.last
             self.next_text = 0
-        data = s.update(time.monotonic())
+        data = s.update(now)
         if list(self.places) != ["main", *s.wanted()]:
             self.arrange(self.area)
-        if now >= self.next_text:
-            for name in self.places:
-                self.panes[name].update_text(data)
-            self.next_text = now + 0.08
+        # Show input changes and new layouts immediately. Spread periodic
+        # diagram refreshes across frames to leave room for the GL paints.
+        if self.dirty or not self.accelerated or s.still or s.paused:
+            self.pending_text.clear()
+            if now >= self.next_text:
+                for name in self.places:
+                    self.panes[name].update_text(data)
+                self.next_text = now + 0.08
+        elif now >= self.next_text or self.pending_text:
+            if not self.pending_text:
+                self.pending_text.extend(self.places)
+                self.next_text = now + 0.08
+            self.panes[self.pending_text.popleft()].update_text(data)
         if self.job or (not self.dirty and (now < self.next_art or s.still or s.paused)):
             return
         values = parameters(data, self.places, s, native.stripe_visible(data))

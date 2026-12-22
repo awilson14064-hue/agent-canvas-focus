@@ -118,9 +118,10 @@ def pane(mode):
 
 
 class Session:
-    def __init__(self, source, args, prefs=None):
+    def __init__(self, source, args, prefs=None, *, clock=time.monotonic):
         self.source = source
-        self.epoch = time.monotonic()
+        self.clock = clock
+        self.epoch = clock()
         self.example = demo_frames()
         self.lessons = LessonStream()
         self.demo = args.demo
@@ -456,14 +457,14 @@ class Session:
             )
         elif key == " ":
             self.paused = not self.paused
-            self.due = time.monotonic() + 3
+            self.due = self.clock() + 3
         elif key == "d":
             self.review = None
             self.demo = not self.demo
             self.paused = False
             self.settings = False
             self.index = 0
-            self.due = time.monotonic() + 3
+            self.due = self.clock() + 3
             self.manual.clear()
             self.poll_at = 0
         elif key == "r":
@@ -471,7 +472,7 @@ class Session:
             self.demo = True
             self.paused = False
             self.index = 0
-            self.due = time.monotonic() + 3
+            self.due = self.clock() + 3
         elif key in ("a", "p", "q"):
             view = sender if key == "q" else ("activity" if key == "a" else "progress")
             self.manual[view] = view not in self.wanted() if key != "q" else False
