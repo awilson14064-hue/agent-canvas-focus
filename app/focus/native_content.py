@@ -13,8 +13,10 @@ from unicodedata import category, east_asian_width
 
 
 if __package__:
+    from . import call_lesson
     from .call_context import detail as call_detail
 else:
+    import call_lesson
     from call_context import detail as call_detail
 
 
@@ -151,6 +153,25 @@ def _wrapped(text, width, rows):
     if not text or rows < 1 or width < 2:
         return []
     return textwrap.wrap(text, width, max_lines=rows, placeholder="…", break_on_hyphens=False)
+
+
+def target_lines(text, width, rows):
+    """Keep the distinguishing end of a filename or page in narrow panes."""
+    if not text or width < 1 or rows < 1:
+        return []
+    if len(text) <= width:
+        return [text]
+    if rows >= 2:
+        lines = _wrapped(text, width, 2)
+        if lines and text.endswith(lines[-1]):
+            return lines
+        if len(text) <= 2 * width:
+            return [text[:width], text[width:]]
+        return [text[:width], "…" + text[-(width - 1):]] if width > 1 else ["…"]
+    if width < 5:
+        return [_fit(text, width)]
+    left = (width - 1) // 2
+    return [text[:left] + "…" + text[-(width - left - 1):]]
 
 
 def _main(put, snap, frames, w, h, hits=None):
@@ -1055,6 +1076,9 @@ def _activity(put, snap, frames, w, h, phase, still):
         return
     if review or snap.get("learn", True):
         name, glyph, meaning = _lesson(latest, "connected" if review else snap.get("health"))
+        lesson = call_lesson.explain(name, latest)
+        if lesson:
+            meaning = lesson.meaning
         if h < 5:
             for i, label in enumerate([name.upper(), *_wrapped(meaning, w, h - 1)]):
                 put(max(0, (w - len(label)) // 2), i, label, "ink" if i else role)
@@ -1079,11 +1103,11 @@ def _activity(put, snap, frames, w, h, phase, still):
                     put(icon_w + 1, i + (h - len(lines)) // 2, label, "ink" if i else role)
                 return
         explanation = _wrapped(meaning, min(w, 62), 3 if w < 25 and h > 6 else 2)
-        detail = call_detail(latest) if review or snap.get("health") == "connected" else ""
+        detail = call_lesson.display(name, latest) if review or snap.get("health") == "connected" else ""
         example = []
         if detail and h >= 8:
             prefix = "Example · " if snap.get("demo") else ""
-            example = _wrapped(prefix + detail, min(w, 62), 2)
+            example = target_lines(prefix + detail, min(w, 62), 2)
         elif review and h >= 9 and name in _EXAMPLES:
             example = _wrapped("Example  ·  " + _EXAMPLES[name], min(w, 62), 2)
         footer = h >= 10 and not example

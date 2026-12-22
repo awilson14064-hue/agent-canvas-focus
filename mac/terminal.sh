@@ -12,6 +12,9 @@ if [[ ! -e "$base" && -d "$legacy" ]] && [[ "$(plutil -extract CFBundleIdentifie
 fi
 src="$HOME/Applications/kitty.app"
 [[ -x "$src/Contents/MacOS/kitty" ]] || src=/Applications/kitty.app
+# Copy the bundle itself when the installed application is a symlink.
+# Never customize a link that points back to the owner's original app.
+src=$(cd "$src" && pwd -P)
 mkdir -p "$base"
 chflags hidden "$base"
 target="$base/Agent Canvas Focus.app"
@@ -22,6 +25,7 @@ tmp=$(mktemp -d "$base/install.XXXXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 app="$tmp/Agent Canvas Focus.app"
 cp -cR "$src" "$app" || ditto "$src" "$app"
+[[ ! -L "$app" ]] || exit 1
 plist="$app/Contents/Info.plist"
 for key in CFBundleName CFBundleDisplayName; do
     plutil -replace "$key" -string 'Agent Canvas Focus' "$plist"

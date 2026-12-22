@@ -100,6 +100,20 @@ class CodexSourceTests(unittest.TestCase):
         for word in ("hidden", "private", "secret", "token"):
             self.assertNotIn(word, json.dumps(events))
 
+    def test_single_confirmed_read_ranges_never_copy_shell_text(self):
+        cases = [
+            ("sed -n '18,42p' src/panel.py", "panel.py L18-42"),
+            ("cat docs/README.md", "README.md"),
+            ("cat private/credentials.json", None),
+            ("cat src/one.py; cat src/two.py", None),
+            ("cat $HOME/hidden.py", None),
+        ]
+        for i, (cmd, _) in enumerate(cases):
+            self.append(item("CommandExecution", str(i), argv=["bash", "-lc", cmd],
+                             parsed_cmd=[dict(type="unknown", cmd=cmd)]))
+        self.assertEqual([e.get("callDetail") for e in self.source.poll()],
+                         [expected for _, expected in cases])
+
     def test_web_actions_do_not_read_queries_or_results(self):
         self.append(
             row("web_search_call", "response_item", status="completed", id="one",
