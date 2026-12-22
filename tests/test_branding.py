@@ -3,6 +3,7 @@ from importlib.util import find_spec
 from io import BytesIO
 import sys
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from PIL import Image
@@ -13,6 +14,19 @@ from sync_icon import SOURCE, SIZES, render
 
 
 class BrandingTests(unittest.TestCase):
+    def test_icon_uses_approved_stamp(self):
+        master = ET.parse(SOURCE.with_name("cli_K-master.svg")).getroot()
+        icon = ET.parse(SOURCE.with_suffix(".svg")).getroot()
+        stamp = icon.find(".//{*}path[@id='stamp']")
+        self.assertIsNotNone(stamp)
+        self.assertEqual(stamp.attrib["d"], master.find("{*}path").attrib["d"])
+        self.assertEqual(stamp.attrib["fill-rule"], "evenodd")
+        with Image.open(SOURCE) as png:
+            rgba = png.convert("RGBA")
+            self.assertEqual(rgba.getpixel((0, 0))[3], 0)  # Transparent corner
+            self.assertEqual(rgba.getpixel((512, 48)), (255, 255, 255, 255))  # Rim
+            self.assertEqual(rgba.getpixel((512, 96)), (0, 0, 0, 255))  # Tile
+
     def test_shared_source(self):
         source = SOURCE.relative_to(ROOT).as_posix()
         for name in ("README.md", "AgentCanvas", "app/focus/chooser.py",
