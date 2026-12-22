@@ -205,7 +205,14 @@ class ClaudeSourceTests(unittest.TestCase):
         with self.assertRaises(OSError) as problem:
             self.reader.poll()
         self.assertNotIn("SENSITIVE", str(problem.exception))
-        self.path.symlink_to(Path(__file__))
+
+    def test_reject_symlink(self):
+        try:
+            self.path.symlink_to(Path(__file__))
+        except OSError as exc:
+            if getattr(exc, "winerror", None) == 1314:
+                self.skipTest("Windows symlink creation privilege unavailable")
+            raise
         with self.assertRaises(OSError):
             self.reader.poll()
 

@@ -444,6 +444,7 @@ class FrameDeliveryTests(unittest.TestCase):
         self.assertEqual(size, (730, 664))
         self.assertEqual(rgba[3::4], b"\xff" * (730 * 664))
 
+    @unittest.skipIf(sys.platform == "win32", "Kitty transport requires POSIX file modes")
     def test_twins_share_pixels_but_fall_back_to_png_independently(self):
         session = make_session()
         view = dict(

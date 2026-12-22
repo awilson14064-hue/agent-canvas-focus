@@ -22,6 +22,7 @@ HELPER = "33333333-3333-3333-3333-333333333333"
 STAMP = "2026-01-01T00:00:00Z"
 
 
+@unittest.skipIf(os.name == "nt", "Linux /proc, UID and symlink fixtures")
 class AutoTests(unittest.TestCase):
     def test_local_codex_owns_its_writer_when_supported(self):
         run = self.enterContext(patch.object(auto.subprocess, "run"))

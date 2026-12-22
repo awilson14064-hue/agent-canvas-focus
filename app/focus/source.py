@@ -22,6 +22,11 @@ if not __package__:
 import public_feed as feed
 
 if __package__:
+    from .transcript import open_readonly
+else:
+    from transcript import open_readonly
+
+if __package__:
     from .model import from_public_feed
 else:
     from model import from_public_feed
@@ -581,7 +586,7 @@ class CodexSource:
     def poll(self):
         try:
             path = feed.resolve_rollout(self.session, self.home)
-            fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+            fd = open_readonly(path)
             with os.fdopen(fd, "rb") as stream:
                 return self._read(stream)
         except (OSError, ValueError, AttributeError, TypeError, RecursionError, sqlite3.Error):

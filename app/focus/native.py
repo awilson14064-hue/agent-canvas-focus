@@ -14,9 +14,7 @@ from collections import deque
 from contextlib import ExitStack
 import sys
 import tempfile
-import termios
 import time
-import tty
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = Path(__file__).resolve().parent
@@ -58,6 +56,8 @@ def request(path, message):
 
 
 def pane(mode):
+    import termios
+    import tty
     from panels import PanelView
 
     panel = PanelView() if mode == "progress" else None
