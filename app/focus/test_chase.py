@@ -15,6 +15,13 @@ else:
 
 
 class ChaseTests(unittest.TestCase):
+    def test_circuit_has_three_connected_pulses(self):
+        profile = np.array([chase._circuit_gain(u) for u in np.linspace(0, 1, 1001)])
+        self.assertLess(np.abs(np.diff(profile)).max(), 0.01)
+        self.assertGreater(profile.min(), 0.4)
+        self.assertEqual(np.count_nonzero(np.diff((profile > 0.8).astype(int)) == 1), 2)
+        self.assertEqual(profile[0], 1)
+
     def render(self, phase, role="main", size=(480, 320), style="relay", state="working", **kwargs):
         options = dict(
             mode="Comet",
