@@ -12,7 +12,7 @@ from pathlib import Path
 
 from focus import Workspace, arguments, configure
 from preferences import Preferences, config_file
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QEventLoop, QPoint, Qt, QTimer
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from surface import buttons
@@ -88,6 +88,40 @@ def select(pane, key):
     raise AssertionError(f"Missing control {key}")
 
 
+def fast_motion(work):
+    """Check that all three panes maintain 2× motion with Busy enabled."""
+    work.action("main", "set/energy/2")
+    for _ in range(4):
+        QTest.keyClick(work.main, Qt.Key.Key_Equal)
+    assert work.session.speed == 2 and work.session.energy == "Busy"
+    assert work.session.style == "phi"
+    QTest.qWait(500)
+    frames = {name: [] for name in work.panes}
+
+    def sample(art, rows):
+        # Qt may also swap existing artwork to refresh an exposed text layer.
+        if art.params is not None and (not rows or rows[-1][1] is not art.params):
+            rows.append((time.perf_counter(), art.params))
+
+    for name, pane in work.panes.items():
+        pane.art.frameSwapped.connect(lambda a=pane.art, r=frames[name]: sample(a, r))
+    loop = QEventLoop()
+    QTimer.singleShot(4500, loop.quit)
+    loop.exec()
+    for name, rows in frames.items():
+        assert len(rows) > 10
+        gaps = sorted(1000 * (b[0] - a[0]) for a, b in itertools.pairwise(rows))
+        steps = [b[1][30] - a[1][30] for a, b in itertools.pairwise(rows)]
+        assert min(steps) > 0, f"{name}: repeated or reversed animation clock"
+        duration = rows[-1][0] - rows[0][0]
+        speed = sum(steps) / duration
+        assert abs(speed - 2) < 0.1, (name, speed)
+        print(
+            f"{name} {speed:.2f}x, {len(gaps) / duration:.2f} GL frames/s, "
+            f"p95 {gaps[int(0.95 * len(gaps))]:.1f} ms"
+        )
+
+
 def exercise(work, replay):
     main, side, lower = work.panes.values()
     session = work.session
@@ -107,6 +141,12 @@ def exercise(work, replay):
         QTest.mouseClick(main, Qt.MouseButton.LeftButton, pos=point)
         assert session.review["seq"] == 2
         assert side.snapshot["review"] == lower.snapshot["review"] == session.review
+        # Updating just the changed rows must match a complete repaint.
+        for pane in work.panes.values():
+            partial = pane.overlay.copy()
+            pane.lines = None
+            pane.update_text(session.data)
+            assert pane.overlay == partial, pane.name
         QTest.keyClick(side, Qt.Key.Key_X)
         assert not session.review
         select(side, "set/insight/2")
@@ -191,16 +231,7 @@ def exercise(work, replay):
     work.action("main", "set/edge/0")
     until(lambda: work.accelerated and main.art.isVisible())
     if replay:
-        QTest.qWait(500)
-        for pane in work.panes.values():
-            pane.art.stamps.clear()
-        QTest.qWait(4500)
-        for pane in work.panes.values():
-            stamps = list(pane.art.stamps)
-            assert len(stamps) > 10
-            rate = (len(stamps) - 1) / (stamps[-1] - stamps[0])
-            gaps = sorted((b - a) * 1000 for a, b in itertools.pairwise(stamps))
-            print(f"{pane.name} Qt swaps {rate:.2f}/s, p95 {gaps[int(0.95 * len(gaps))]:.1f} ms")
+        fast_motion(work)
         QTest.keyClick(main, Qt.Key.Key_Q)
     else:
         terminal.input("exit\r")

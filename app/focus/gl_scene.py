@@ -8,6 +8,15 @@ SHADERS = ROOT / "shaders"
 ATLAS = ROOT / "mac/Letters.rgba"
 
 
+def timed_parameters(params, size, dt):
+    """Advance the three Mac clocks to the requested presentation timestamp."""
+    p = list(params)
+    p[:2] = size
+    for clock, rate in ((2, 3), (4, 5), (30, 33)):
+        p[clock] += dt * p[rate]
+    return p
+
+
 class RenderError(RuntimeError):
     pass
 

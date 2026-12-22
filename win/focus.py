@@ -18,7 +18,8 @@ import native
 from branding import APP_ID, APP_NAME, ICON
 from companion import Timeline, open_source
 from dialogs import QUALITIES, Chooser, Studio
-from graphics import configure
+from gl_scene import timed_parameters
+from graphics import configure, presentation_time
 from live import Live
 from mac_rails import parameters
 from pack import LocalPack
@@ -101,7 +102,10 @@ class Workspace:
         # On Windows Python 3.12 monotonic() advances in ~15.6 ms steps.
         # Use QueryPerformanceCounter for both the session and the frame timer.
         self.session = native.Session(
-            self.observer, args, Preferences(config_file(), bool(self.pack)), clock=time.perf_counter
+            self.observer,
+            args,
+            Preferences(config_file(), bool(self.pack)),
+            clock=time.perf_counter,
         )
         self.main = Pane(self, "main")
         self.panes = {"main": self.main, **{n: Pane(self, n, self.main) for n in native.VIEWS}}
@@ -118,6 +122,7 @@ class Workspace:
         self.stamps = deque(maxlen=121)
         self.next_art = self.next_text = 0
         self.pending_text = deque()
+        self.text_source = None
         self.dirty = True
         self.accelerated = False
         self.fallback = ""
@@ -237,11 +242,13 @@ class Workspace:
             self.arrange(self.area)
         # Show input changes and new layouts immediately. Spread periodic
         # diagram refreshes across frames to leave room for the GL paints.
-        if self.dirty or not self.accelerated or s.still or s.paused:
+        immediate = self.next_text == 0 or self.text_source != s.observed
+        if immediate or not self.accelerated or s.still or s.paused:
             self.pending_text.clear()
-            if now >= self.next_text:
+            if immediate or now >= self.next_text:
                 for name in self.places:
                     self.panes[name].update_text(data)
+                self.text_source = s.observed
                 self.next_text = now + 0.08
         elif now >= self.next_text or self.pending_text:
             if not self.pending_text:
@@ -266,16 +273,20 @@ class Workspace:
             if name in self.places
         ]
         if self.accelerated:
+            interval = 1 / 60
+            ready = time.perf_counter()
+            target = presentation_time(ready, ready if self.dirty else self.next_art, interval)
+            self.next_art = target + interval / 2
             for name, _, p in jobs:
                 art = self.panes[name].art
-                art.params = p
+                art.params = timed_parameters(p, p[:2], target - data["sampleTime"])
                 art.setVisible(True)
                 art.update()
         else:
             data = dict(data, pulses=tuple(s.pulses), routes=tuple(s.wanted()))
             self.job = self.pool.submit(self.render, jobs, data)
-        interval = 1 / (60 if self.accelerated else s.fps)
-        self.next_art = max(now, self.next_art + interval) if not self.dirty else now + interval
+            interval = 1 / s.fps
+            self.next_art = now + interval if self.dirty else max(now, self.next_art + interval)
         self.dirty = False
 
     def error(self, message):
