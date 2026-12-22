@@ -82,6 +82,27 @@ class DiagramTests(unittest.TestCase):
         error = dict(kind="warning", toolName="Test", outcome="failed")
         self.assertEqual(self.captions(error), ["Test", "Checks", "Failed"])
 
+    def test_diagram_uses_the_observed_target_and_operation(self):
+        cases = [
+            ("Read", "Read · panel.py", ["panel.py", "Open", "Python"]),
+            ("Read", "panel.py L18-42", ["panel.py", "Open", "L18-42"]),
+            ("Read", "README.md", ["README.md", "Open", "Markdown"]),
+            ("Read", "prefs.json", ["prefs.json", "Open", "JSON"]),
+            ("Edit", "panel.py +2", ["panel.py", "Edit", "3 files"]),
+            ("Git", "git status", ["Workspace", "Status", "File states"]),
+            ("Tool call", "PR · project #5", ["project", "PR", "#5"]),
+            ("Web fetch", "WebFetch · docs.org/…/focus", ["docs.org", "Fetch", "focus"]),
+            ("Web fetch", "find_in_page · docs.org/help", ["docs.org", "Find", "help"]),
+        ]
+        for name, detail, labels in cases:
+            event = tool(name, callDetail=detail)
+            self.assertEqual(self.captions(event), labels)
+            self.assertEqual(self.captions(dict(event, outcome="failed"))[-1], "Failed")
+            for width in (9, 18, 26, 37, 45, 64):
+                self.render(event, width, 5)
+        self.assertEqual(self.captions(tool("Read", callDetail="secret.json")),
+                         ["File", "Open", "Text"])
+
     def test_direction_uses_only_verified_aliases(self):
         peer = "Agent 4"
         self.assertEqual(self.captions(dict(kind="delegate", peer=peer)), ["Main", "Task", peer])

@@ -2,10 +2,12 @@
 
 import sys
 
+__all__ = ["ATLAS", "RenderError", "Renderer", "frame_size", "start", "timed_parameters"]
+
 if __package__:
-    from .gl_scene import ATLAS, RenderError, Renderer
+    from .gl_scene import ATLAS, Renderer, RenderError, timed_parameters
 else:
-    from gl_scene import ATLAS, RenderError, Renderer
+    from gl_scene import ATLAS, Renderer, RenderError, timed_parameters
 
 
 def frame_size(rect):
@@ -13,15 +15,6 @@ def frame_size(rect):
     w, h = rect[2:]
     scale = min(1, 8192 / max(w, h), (2097152 / (w*h)) ** 0.5)
     return max(1, int(w * scale)), max(1, int(h * scale))
-
-
-def timed_parameters(params, size, dt):
-    """Advance the three Mac clocks to the requested presentation timestamp."""
-    p = list(params)
-    p[:2] = size
-    for clock, rate in ((2, 3), (4, 5), (30, 33)):
-        p[clock] += dt * p[rate]
-    return p
 
 
 def start(stack):

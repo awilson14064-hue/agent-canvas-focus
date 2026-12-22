@@ -21,6 +21,8 @@ python parity/compare.py build/port-frames
 
 The default requires identical RGB values. Missing frames and wrong sizes fail. For GPU rounding differences, `--max-mean N` allows up to N mean absolute channel levels (0–255) separately in the 36-pixel border and center. Peak error is diagnostic. Report any tolerance used and inspect localized differences. These samples cannot establish native window behavior, text quality or frame rate.
 
+The fixed Relay reference uses Comet. Run `python parity/check_circuit.py` to check Relay’s default Circuit light with OpenGL. The test samples the top border in each of the three pane sizes from a 1920 × 1080 Windows display at 125%. It checks that all three pulses are visible and that the five transitions between bright and dim portions are continuous.
+
 For each OS, also exercise guided replay, event selection and the linked Activity and Inside views. Check typing and resizing in a real shell, focus and group movement, pause and resume, toggling side panes, settings persistence and clean exit. Report the commit and remaining differences in [issue #2](https://github.com/awilson14064-hue/agent-canvas-focus/issues/2).
 
 ## Repeat on macOS

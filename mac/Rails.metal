@@ -11,7 +11,17 @@ vertex float4 edges(uint i [[vertex_id]],constant float *p [[buffer(0)]]) {
     return float4(pos/size*2-1,0,1);
 }
 float light(float x){return 1/(1+x*x);}
-float rail(float d,float w){float x=d/w,v=light(x);return .76*v*v+.24*light(x*.25);}
+float rail(float d,float w,float subpixel){
+    float x=d/w,v=light(x),core=v*v;
+    // Average the thin core across one pixel on small panes. The wide
+    // halo changes slowly enough to sample once at the center.
+    if(subpixel>0 && w<2){
+        float offset=subpixel/w;
+        float a=light(x-offset),b=light(x+offset);
+        core=(a*a+core+b*b)/3;
+    }
+    return .76*core+.24*light(x*.25);
+}
 float wave(float s,float len,float spacing,float shift){
     return sin(s*6.2831853*max(1.f,round(len/spacing))/len+shift);
 }
@@ -25,8 +35,14 @@ float2 signal_at(float s,float len,float t,float gap,float rate,float offset,flo
 float trail(float age,float mode){
     if(age<0 || age>.285 || mode==0)return 0;
     float u=age/.285;
-    float f=pow(1-u,1.35)*smoothstep(0.f,.064f,u);
-    if(mode==1)f*=u<.26||(u>.39&&u<.54)||(u>.71&&u<.81)?1.f:.06f;
+    float f=pow(1-u,1.35)*smoothstep(0.f,mode==1?.12f:.064f,u);
+    if(mode==1){
+        // Three rounded pulses on a continuous, fading strand.
+        float head=1.f-smoothstep(.14f,.33f,u);
+        float echo=1.f-smoothstep(0.f,.14f,abs(u-.465f));
+        float tail=1.f-smoothstep(0.f,.125f,abs(u-.76f));
+        f*=.42f+.58f*(head+echo+tail);
+    }
     if(mode==3)f*=.09+.91*pow(abs(cos(10.0531*u)),8.f);
     return f;
 }
@@ -34,6 +50,7 @@ fragment half4 rails(float4 coord [[position]], constant float *p [[buffer(0)]])
     float W=p[0], H=p[1], t=p[2],role=p[6],style=p[7],gain=p[8];
     float x=role?W-coord.x:coord.x,y=coord.y;
     float k=clamp(min(W,H)/720,.62f,1.32f);
+    float subpixel=(1.f-smoothstep(.75f,1.f,k))/(3.f*k);
     float r=36*k,w=W-2*r,h=H-2*r;
     float len=(2*(w+h)+6.2831853*r)/k;
     float edge=min(min(x,W-x),min(y,H-y));
@@ -58,13 +75,13 @@ fragment half4 rails(float4 coord [[position]], constant float *p [[buffer(0)]])
     if(style==0){
         float pitch=len/max(1.f,round(len/178)),dx=abs(fract(s/pitch)-.5)*pitch;
         front=5+clamp(32-dx,0.f,6.f);
-        a=rail(z-front,.91)*(.34+.73*u.x+.04*u.y)+(.2*rail(z-2.1,.48)+.94*light((dx-54)/1.7)*light((z-15)/1.7))*(.88+.09*sin(.97*t));
-        b=rail(z-front-4,.78)*(.26+.71*v.x+.04*v.y)+(.37*rail(z-15,.69)*(dx<54)+.24*rail(z-19,.6)*(dx<36)+.26*rail(z-8.4,1.9)*(dx>61&&dx<77))*(.94+.09*sin(.63*t+1.4));
+        a=rail(z-front,.91,subpixel)*(.34+.73*u.x+.04*u.y)+(.2*rail(z-2.1,.48,subpixel)+.94*light((dx-54)/1.7)*light((z-15)/1.7))*(.88+.09*sin(.97*t));
+        b=rail(z-front-4,.78,subpixel)*(.26+.71*v.x+.04*v.y)+(.37*rail(z-15,.69,subpixel)*(dx<54)+.24*rail(z-19,.6,subpixel)*(dx<36)+.26*rail(z-8.4,1.9,subpixel)*(dx>61&&dx<77))*(.94+.09*sin(.63*t+1.4));
     }else if(style==1){
         front=10+5.3*wave(s,len,294,-.68*t)+1.5*wave(s,len,137,.39*t);
         float back=11-6.4*wave(s,len,371,-.51*t+.7);
-        a=rail(z-front,1.15)*(.41+.61*u.x+.04*u.y)+rail(z-front-3,.60)*(.13+.37*u.x)+rail(z-front,2.8)*.46*max(0.f,u.x-.66);
-        b=rail(z-back,1.49)*(.38+.62*v.x+.05*v.y)+rail(z-back+2.8,.6)*.22+rail(z-2,.42)*.15;
+        a=rail(z-front,1.15,subpixel)*(.41+.61*u.x+.04*u.y)+rail(z-front-3,.60,subpixel)*(.13+.37*u.x)+rail(z-front,2.8,subpixel)*.46*max(0.f,u.x-.66);
+        b=rail(z-back,1.49,subpixel)*(.38+.62*v.x+.05*v.y)+rail(z-back+2.8,.6,subpixel)*.22+rail(z-2,.42,subpixel)*.15;
     }else if(style==3){
         // Seven Fibonacci panels in a closed 225-unit repeat. Both halves
         // fold about the same pins, staggered by one golden angle per joint.
@@ -80,19 +97,19 @@ fragment half4 rails(float4 coord [[position]], constant float *p [[buffer(0)]])
         float rise=min(9.25f,.38f*width)*(2*nearest/width)*opening;
         float mid=z-11.5;
         front=11.5-rise;
-        a=rail(mid+rise,.89)*(.46+.64*u.x)+rail(mid-.382*rise,.56)*(.14+.21*v.x);
-        b=rail(mid-rise,1.04)*(.42+.66*v.x)+rail(mid+.382*rise,.56)*(.12+.19*u.x);
+        a=rail(mid+rise,.89,subpixel)*(.46+.64*u.x)+rail(mid-.382*rise,.56,subpixel)*(.14+.21*v.x);
+        b=rail(mid-rise,1.04,subpixel)*(.42+.66*v.x)+rail(mid+.382*rise,.56,subpixel)*(.12+.19*u.x);
         float facet=saturate(rise-abs(mid))*(.04+.085*opening);
         a+=facet*(local<.5*width?1.f:.24f);
         b+=facet*(local<.5*width?.24f:1.f);
-        pin=rail(mid,1.32)*light(nearest/(scale*1.55));
+        pin=rail(mid,1.32,subpixel)*light(nearest/(scale*1.55));
     }else{
         float angle=s*6.2831853*round(len/211)/len-.68*t;
         front=10.6+9.25*sin(angle);
         for(int i=0;i<3;i++){
             float tint=i==0?.95:i==1?.06:.54,turn=angle+i*2.0943951,top=.5+.5*cos(turn);
             float dz=z-10.6-9.25*sin(turn);
-            float fiber=rail(dz,.97)*(.16+.41*top+(.26+.4*top)*mix(v.x,u.x,tint))+rail(dz-2.25,.5)*(.06+.19*top);
+            float fiber=rail(dz,.97,subpixel)*(.16+.41*top+(.26+.4*top)*mix(v.x,u.x,tint))+rail(dz-2.25,.5,subpixel)*(.06+.19*top);
             a+=tint*fiber;b+=(1-tint)*fiber;
         }
     }
@@ -119,7 +136,7 @@ fragment half4 rails(float4 coord [[position]], constant float *p [[buffer(0)]])
             float power=trail(age,p[16]);
             float dz=z-depth;
             float twin=dz-8.5*sin(age*49-.91*p[4])*saturate(age*50)*saturate(1-age/.285);
-            rgb+=power*(A*.42*light(dz/6)+mix(A,float3(255),.75)*rail(dz,1.9)*1.5+B*rail(twin,1.4));
+            rgb+=power*(A*.42*light(dz/6)+mix(A,float3(255),.75)*rail(dz,1.9,subpixel)*1.5+B*rail(twin,1.4,subpixel));
         }
     }
     float margin=(W-x)/k;
@@ -143,8 +160,8 @@ fragment half4 rails(float4 coord [[position]], constant float *p [[buffer(0)]])
                 fire+=saturate(1-u)*light((progress-u)/.24);
             }
             float3 ink=i==0?A:B;
-            rgb=mix(rgb,ink*(.66+.32*cos(progress*8-3*t)),rail(branch,1.2));
-            rgb+=fire*rail(branch,3)*float3(255);
+            rgb=mix(rgb,ink*(.66+.32*cos(progress*8-3*t)),rail(branch,1.2,subpixel));
+            rgb+=fire*rail(branch,3,subpixel)*float3(255);
             rgb=mix(rgb,ink,1-smoothstep(2.f,3.f,length(float2(margin-4,dy-dest))));
         }
     }

@@ -10,6 +10,16 @@ from PySide6.QtOpenGLWidgets import QOpenGLWidget
 from PySide6.QtQuick import QQuickWindow, QSGRendererInterface
 
 
+def presentation_time(now, deadline, interval):
+    """Keep one regular presentation timeline for all three GL windows.
+
+    Reserve half a frame for Qt to paint and swap. A late callback eats
+    into that allowance. After a missed frame, rebase instead of queueing
+    back-to-back updates to catch up.
+    """
+    return max(now, deadline + interval / 2)
+
+
 def configure():
     # Avoid competing Qt Quick and OpenGL compositors on the terminal surface.
     QQuickWindow.setGraphicsApi(QSGRendererInterface.GraphicsApi.Software)

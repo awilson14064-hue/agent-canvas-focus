@@ -144,6 +144,18 @@ def _positions(size, scale, role, part, index, u, style, phase, targets, colors,
     return x + nx * depth, y + ny * depth, (nx * other, ny * other)
 
 
+def _circuit_gain(u):
+    """Match the three soft pulses in the OpenGL and Metal working light."""
+    def smooth(t):
+        t = min(1.0, max(0.0, t))
+        return t * t * (3 - 2 * t)
+
+    head = 1 - smooth((u - 0.14) / 0.19)
+    echo = 1 - smooth(abs(u - 0.465) / 0.14)
+    tail = 1 - smooth(abs(u - 0.76) / 0.125)
+    return 0.42 + 0.58 * (head + echo + tail)
+
+
 @lru_cache(maxsize=64)
 def _brush(mode, colors, gain, scale):
     """Sample once per look. Indices increase from hot core to fading tail."""
@@ -153,7 +165,7 @@ def _brush(mode, colors, gain, scale):
         u = i / _COUNT
         fade = (1 - u) ** 1.35
         if mode == "Circuit":
-            fade *= 1 if u < 0.26 or 0.39 < u < 0.54 or 0.71 < u < 0.81 else 0.06
+            fade *= _circuit_gain(u)
         elif mode == "Ripple":
             fade *= 0.09 + 0.91 * cos(pi * 3.2 * u) ** 8
         hue = tuple(round(a + (b - a) * u) for a, b in zip(primary, accent))

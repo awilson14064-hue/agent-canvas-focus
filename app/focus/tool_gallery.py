@@ -1,9 +1,9 @@
 """A browsable illustrated reference. It never reads the activity stream."""
 
 if __package__:
-    from .native_content import _BY_KIND, _EVENTS, _EXAMPLES, _INSPECT, _TOOLS, _art, _fit, _wrapped
+    from .native_content import _BY_KIND, _EVENTS, _EXAMPLES, _INSPECT, _TOOLS, _art, _fit, _wrapped, target_lines
 else:
-    from native_content import _BY_KIND, _EVENTS, _EXAMPLES, _INSPECT, _TOOLS, _art, _fit, _wrapped
+    from native_content import _BY_KIND, _EVENTS, _EXAMPLES, _INSPECT, _TOOLS, _art, _fit, _wrapped, target_lines
 
 _CARDS = {**_TOOLS, **{name: (glyph, line) for name, glyph, line in _EVENTS.values()}}
 _SAMPLES = {
@@ -93,7 +93,7 @@ def _caption(text, width, rows):
     return lines
 
 
-def _entry(put, index, w, h, phase, example_allowed=True):
+def _entry(put, index, w, h, phase, example_allowed=True, explanation=""):
     name = NAMES[index]
     # At 45×10, six rows fit the large icon beside the complete definition
     # and a clearly labeled example. Smaller bodies prioritize the definition.
@@ -103,7 +103,7 @@ def _entry(put, index, w, h, phase, example_allowed=True):
     if left:
         _picture(put, name, 0, 0, icon, h, phase, "accent")
     width = w - left
-    meaning = _caption(_CARDS[name][1], width, h - 1)
+    meaning = _caption(explanation or _CARDS[name][1], width, h - 1)
     example = _caption(_SAMPLES[name], width, h)
     show = example_allowed and len(meaning) + len(example) + 2 <= h and width >= 8
     remaining = h - 1 - len(meaning) - (1 + len(example) if show else 0)
@@ -129,7 +129,7 @@ def _entry(put, index, w, h, phase, example_allowed=True):
             put(left, y, line, "ink")
 
 
-def gallery(put, index, w, h, phase, label="", detail=""):
+def gallery(put, index, w, h, phase, label="", detail="", explanation=""):
     """Draw one reference entry and its neighbors. Pass zero phase for stills."""
     if w <= 0 or h <= 0:
         return
@@ -137,9 +137,9 @@ def gallery(put, index, w, h, phase, label="", detail=""):
     body, tiles, dots = _layout(w, h, index)
     if detail and body >= 3:
         # Use the full card width for a page or filename. Keep the same hit map.
-        lines = _wrapped(detail, w, 2 if body >= 6 else 1)
+        lines = target_lines(detail, w, 2 if body >= 6 else 1)
         rows = 1 + len(lines)
-        _entry(put, index, w, body - rows, phase, example_allowed=False)
+        _entry(put, index, w, body - rows, phase, example_allowed=False, explanation=explanation)
         put(0, body - rows, _fit(label.upper(), w), "peer")
         if w > len(label) + 2:
             put(len(label) + 1, body - rows, "─" * (w - len(label) - 1), "dim")

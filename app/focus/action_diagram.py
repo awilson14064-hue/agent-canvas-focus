@@ -3,7 +3,12 @@
 from math import cos, sin, tau
 
 
-# Only fixed captions belong here. Each triple illustrates a capability, not
+if __package__:
+    from . import call_lesson
+else:
+    import call_lesson
+
+# These fallback captions illustrate a capability, not
 # observed substeps or an assertion that a particular result was produced.
 _FLOWS = {
     "Read": (("page", "File"), ("book", "Open"), ("text", "Text")),
@@ -37,7 +42,8 @@ def _nodes(event, art):
     name = art._inspected(event)[0]
     if name not in _FLOWS:
         return [("pause", "Idle", "dim")] if name == "Idle" else [("lost", "No signal", "dim")]
-    first, middle, last = _FLOWS[name]
+    lesson = call_lesson.explain(name, event)
+    first, middle, last = lesson.nodes if lesson else _FLOWS[name]
     peer = art._peer(event)
     if peer and name in ("Delegate", "Message"):
         first, last = ("robot", "Main"), ("person", peer)
@@ -45,7 +51,7 @@ def _nodes(event, art):
         first = ("person", peer)
     color = "peer"
     if name in art._TOOLS or name == "Check":
-        if event.get("outcome") == "failed":
+        if event.get("outcome") == "failed" or event.get("kind") == "warning":
             last, color = ("warning", "Failed"), "warn"
         elif event.get("outcome") == "success" and name in (
             "Test",
@@ -87,7 +93,21 @@ def _picture(put, art, x0, y0, w, h, glyph, tone, phase):
             color=color,
         )
 
-    if glyph == "book":
+    if glyph == "code":
+        path((8, 5), (1, 12), (8, 19), color="accent")
+        path((16, 5), (23, 12), (16, 19), color="accent")
+        path((14, 2), (10, 22))
+    elif glyph == "settings":
+        for y, x in ((5, 7), (12, 17), (19, 10)):
+            path((1, y), (x - 3, y))
+            path((x + 3, y), (23, y))
+            circle(x, y, 2.6, "accent")
+    elif glyph == "browser":
+        path((1, 3), (23, 3), (23, 21), (1, 21), (1, 3))
+        path((1, 8), (23, 8))
+        path((5, 12), (19, 12), color="ink")
+        path((5, 16), (14, 16), color="ink")
+    elif glyph == "book":
         for side in (-1, 1):
 
             def point(x, y):
@@ -186,5 +206,6 @@ def diagram(put, event, w, h, phase):
                     color,
                 )
             last = left + size
-        label = art._fit(label, column)
+        # Keep a distinguishing suffix on long file and host labels.
+        label = art.target_lines(label, column, 1)[0]
         put(center - len(label) // 2, top + height, label, tone)

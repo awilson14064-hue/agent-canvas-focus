@@ -53,7 +53,7 @@ For a new direct Claude Code launch, Agent Canvas passes a fresh `--session-id` 
 
 OpenGL 3.3 draws the shared [shaders](../shaders/) directly into Qt windows at display resolution. The target is 60 updates per second. Studio reports Qt frame swaps on the main window, which can differ from physical display refresh. For unsupported drivers, packs and textured borders the shared CPU renderer is available. Select **Balanced** or use `--quality balanced` to force it. CPU resolution choices also include `1x` and `native`, subject to the shared renderer's size limits.
 
-Run the following from the checkout after setup. The two live checks open temporary windows. The ConPTY test uses the Windows .NET Framework compiler to create a temporary synthetic CLI, with an isolated index, an unrelated rollout and temporary preferences. It submits no provider requests.
+Run the following from the checkout after setup. The two live checks open temporary windows. The replay test accelerates Phi to 2× with Busy motion, checks for repeated animation positions and reports frame rate and 95th-percentile frame intervals separately for each pane. The ConPTY test uses the Windows .NET Framework compiler to create a temporary synthetic CLI, with an isolated index, an unrelated rollout and temporary preferences. It submits no provider requests.
 
 ```powershell
 $python = ".\.venv\Scripts\python.exe"
