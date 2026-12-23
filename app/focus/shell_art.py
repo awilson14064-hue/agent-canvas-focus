@@ -59,6 +59,8 @@ PALETTE_NAMES = tuple(_ACCENTS)
 
 def _colors(style, state, palette, mono):
     """Keep the caller's clock independent of edits to the accent colors."""
+    if state == "ready":
+        state = "complete"
     if style not in STYLES or state not in PALETTES:
         raise ValueError("Unknown style or state")
     if palette is not None and palette not in PALETTE_NAMES:
@@ -132,6 +134,8 @@ _RATE = {"working": 1.0, "waiting": 0.76, "attention": 1.1, "complete": 0.52,
 def _motion(phase, still, state, energy):
     if not isinstance(energy, str) or energy not in _ENERGY:
         raise ValueError("Unknown energy setting")
+    if state == "ready":
+        state = "complete"
     speed, gain = _ENERGY[energy]
     return (0.0 if still else float(phase) * speed * _RATE[state]), gain
 

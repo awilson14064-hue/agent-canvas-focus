@@ -29,6 +29,28 @@ def make_session(storage=None, **overrides):
 
 
 class ViewControllerTests(unittest.TestCase):
+    def test_linked_codex_ready_is_green_at_rest_without_a_fake_completion(self):
+        import shell_art
+        from surface import clock_state
+        from mac_rails import parameters
+
+        s = make_session(demo=False)
+        s.source = Timeline(Mock(poll=Mock(return_value=[])), "Codex")
+        d = s.update(s.epoch)
+        self.assertEqual(clock_state(d), "ready")
+        self.assertEqual(d["frames"], [])
+        self.assertIsNone(s.stopped_at)
+        self.assertEqual(clock_state(dict(d, health="unavailable")), "unknown")
+        self.assertEqual(clock_state(dict(d, health="unlinked")), "unknown")
+        self.assertEqual(clock_state(dict(d, frames=[{"state": "unknown"}])), "unknown")
+        done = dict(d, frames=[{"state": "complete"}])
+        box = (0, 0, 480, 320)
+        self.assertEqual(parameters(d, {"main": box}, s, False),
+                         parameters(done, {"main": box}, s, False))
+        self.assertEqual(prepare_pixels(box, d, (), 1.0), prepare_pixels(box, done, (), 1.0))
+        self.assertEqual(s.border_rate, shell_art._motion(1, False, "complete", s.energy)[0])
+        self.assertEqual(s.travel_rate, 0)
+
     def test_auto_waits_for_completion_then_folds_while_keep_open_remains(self):
         s = make_session()
         now = s.epoch

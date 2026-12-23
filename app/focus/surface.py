@@ -15,6 +15,7 @@ TONES = dict(
     working=(102, 226, 214),
     waiting=(250, 198, 98),
     attention=(255, 143, 123),
+    ready=(116, 232, 158),
     complete=(116, 232, 158),
     unknown=(161, 174, 196),
     idle=(152, 185, 204),
@@ -23,6 +24,7 @@ STATUS = dict(
     working="● WORKING",
     waiting="Ⅱ WAITING",
     attention="! ATTENTION",
+    ready="○ READY",
     complete="✓ TURN DONE",
     unknown="? UNKNOWN",
     idle="○ IDLE",
@@ -44,8 +46,12 @@ def mix(a, b, amount):
 
 
 def clock_state(data):
-    if data["health"] != "connected" or not data["frames"]:
+    if data["health"] != "connected":
         return "unknown"
+    if not data["frames"]:
+        # A freshly linked Codex conversation is ready before its first
+        # request. Never manufacture a completion or fold the panes.
+        return "ready" if data.get("source") == "Codex" else "unknown"
     return data["frames"][-1]["state"]
 
 
